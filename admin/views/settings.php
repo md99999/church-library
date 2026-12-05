@@ -17,6 +17,8 @@ $clib_pids   = get_option( CLIB_Pages::OPTION, array() );
 ?>
 <h1><?php esc_html_e( 'Library - Settings', 'church-library' ); ?></h1>
 
+<p class="clib-guide-link"><span class="dashicons dashicons-book" aria-hidden="true"></span> <a href="<?php echo esc_url( admin_url( 'admin.php?page=clib-guide' ) ); ?>"><?php esc_html_e( 'Open the User Guide', 'church-library' ); ?></a> <?php esc_html_e( 'for setup steps, everyday tasks and troubleshooting.', 'church-library' ); ?></p>
+
 <div class="clib-disclaimer">
 	<h2><?php esc_html_e( 'Disclaimer', 'church-library' ); ?></h2>
 	<p><strong><?php esc_html_e( 'You run this plugin at your own risk. The author accepts no responsibility or liability for any loss, damage or compromise arising from its use.', 'church-library' ); ?></strong>
