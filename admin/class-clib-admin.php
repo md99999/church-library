@@ -27,6 +27,7 @@ class CLIB_Admin {
 			'clib-tools'       => array( __( 'Data Tools', 'church-library' ), 'clib_delete_items', 'tools.php' ),
 			'clib-settings'    => array( __( 'Settings', 'church-library' ), 'manage_options', 'settings.php' ),
 			'clib-audit'       => array( __( 'Audit Log', 'church-library' ), 'manage_options', 'audit.php' ),
+			'clib-guide'       => array( __( 'User Guide', 'church-library' ), 'clib_view', 'guide.php' ),
 		);
 	}
 

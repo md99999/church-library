@@ -2,6 +2,8 @@
 
 A WordPress plugin for running a library shared by several churches: a catalog of books, music, DVDs, props and anything else you lend out, with check out / check in, shelf locations, reports, CSV import and role-based permissions.
 
+**New to the library? Read the [User Guide (USER.md)](USER.md).** It covers everyday tasks (finding, checking out and checking in items, adding items, reports and stock-taking), administrator setup and troubleshooting, in plain language. The same guide is available in WordPress under *Library > User Guide*.
+
 ## Disclaimer: install and run at your own risk
 
 **You install and run this plugin entirely at your own risk. The author accepts no responsibility or liability for any loss, damage or compromise that results from using it.**
@@ -51,6 +53,8 @@ Deleting items and the *Delete all library data on uninstall* option erase data 
 4. Go to **Library → Settings** to choose whether the catalog is public and to adjust role permissions.
 5. Optional: **Library → Import** your existing spreadsheet.
 
+For step-by-step help after installing, see the [User Guide](USER.md) (also under *Library → User Guide* in the dashboard).
+
 Activation creates these tables (using your site's table prefix, normally `wp_`):
 
 | Table | Purpose |
@@ -76,7 +80,7 @@ There is no build step: no compiler, bundler or dependencies. The plugin is the 
 From a clone of the repository:
 
 ```bash
-git archive --format=zip --prefix=church-library/ -o ../church-library-1.4.1.zip HEAD
+git archive --format=zip --prefix=church-library/ -o ../church-library-1.4.2.zip HEAD
 ```
 
 (Change the version number to match the `Version:` line in `church-library.php`.) This packs the last commit, not uncommitted edits, and `.gitattributes` keeps development-only files (`.gitattributes`, `.gitignore`, `.github/`, `tools/`) out of the zip. It works the same in Git Bash, PowerShell or a Linux/macOS terminal.
@@ -136,6 +140,7 @@ Under the **Library** menu in the dashboard:
 | Library - Data Tools | Delete items (merging and fixing IDs also need Add & edit items) |
 | Library - Settings | Administrator only |
 | Library - Audit Log | Administrator only |
+| Library - User Guide | View catalog |
 
 Deleting items, importing, lists of values, settings and the audit log are available only in the dashboard.
 
@@ -219,9 +224,15 @@ public/                   Front-end shortcode
 assets/                   CSS and JavaScript
 tools/                    Build script and tests (development only; not in release zips)
 SECURITY.md               How to report a vulnerability
+USER.md                   User guide (also shown under Library > User Guide)
 ```
 
 ## Changelog
+
+### 1.4.2
+- New **[User Guide (USER.md)](USER.md)** for library team members and administrators: finding, checking out and checking in items, adding and updating items, locations and Item IDs, reports and stock-taking, first-time setup, List of Values, import and export, bulk edits, Data Tools, privacy requests, uninstalling, good security habits and troubleshooting. Linked from the top of this README.
+- The guide is also shown in the dashboard under **Library > User Guide** (any role with *View catalog*), with a link at the top of *Library - Settings*. It is read from the `USER.md` file in the plugin folder, at a fixed path and up to 256 KB, never from a URL or a setting, and a symlinked file is refused. A small built-in Markdown renderer (`CLIB_Guide`) escapes all text before adding any markup, allows links only to in-page anchors, the plugin's own documentation on GitHub and plain `https` addresses (external links open with `rel="noopener noreferrer"`), and its output then goes through `wp_kses()` with a fixed list of tags as a second guard.
+- New test `tools/tests/guide-render-test.php` checks the renderer against HTML, script, attribute and `javascript:` link injection, and that every link in the shipped `USER.md` resolves.
 
 ### 1.4.1
 OWASP Top 10 review. No change for staff; the fixes below close gaps found in the review.

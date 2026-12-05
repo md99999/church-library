@@ -131,3 +131,17 @@ tr.clib-overdue td { background: #fff1f1 !important; }
 @media screen and (max-width: 782px) {
 	.clib-health-table th, .clib-health-table td { display: block; width: auto; }
 }
+
+/* Library - User Guide */
+.clib-guide { max-width: 960px; }
+.clib-guide h2 { margin-top: 2em; padding-top: .5em; border-top: 1px solid #dcdcde; scroll-margin-top: 40px; }
+.clib-guide h3 { margin-top: 1.5em; scroll-margin-top: 40px; }
+.clib-guide p, .clib-guide li { font-size: 14px; line-height: 1.6; }
+.clib-guide ul, .clib-guide ol { margin-left: 2em; }
+.clib-guide ul { list-style: disc; }
+.clib-guide ul ul { list-style: circle; }
+.clib-guide ol { list-style: decimal; }
+.clib-guide-table { margin: 1em 0; max-width: 100%; }
+.clib-guide-table .clib-center { text-align: center; }
+.clib-guide pre { background: #f6f7f7; padding: 10px 12px; overflow-x: auto; }
+.clib-guide-link .dashicons { vertical-align: text-bottom; }

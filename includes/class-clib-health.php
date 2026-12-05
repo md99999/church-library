@@ -50,10 +50,10 @@ class CLIB_Health {
 	 * adding it here.
 	 */
 	const MANIFEST = array(
-		'.htaccess', 'LICENSE', 'README.md', 'SECURITY.md', 'admin/', 'admin/.htaccess',
+		'.htaccess', 'LICENSE', 'README.md', 'SECURITY.md', 'USER.md', 'admin/', 'admin/.htaccess',
 		'admin/class-clib-admin.php', 'admin/index.php', 'admin/views/', 'admin/views/.htaccess',
 		'admin/views/audit.php', 'admin/views/bulk-confirm.php', 'admin/views/catalog.php',
-		'admin/views/circulation.php', 'admin/views/import.php', 'admin/views/index.php',
+		'admin/views/circulation.php', 'admin/views/guide.php', 'admin/views/import.php', 'admin/views/index.php',
 		'admin/views/item-edit.php', 'admin/views/item-view.php', 'admin/views/lists.php',
 		'admin/views/partials/', 'admin/views/partials/.htaccess',
 		'admin/views/partials/checkout-fields.php', 'admin/views/partials/health.php',
@@ -64,7 +64,7 @@ class CLIB_Health {
 		'church-library.php', 'includes/', 'includes/.htaccess',
 		'includes/class-clib-attribution.php', 'includes/class-clib-audit.php',
 		'includes/class-clib-bulk.php', 'includes/class-clib-db.php',
-		'includes/class-clib-export.php', 'includes/class-clib-form.php',
+		'includes/class-clib-export.php', 'includes/class-clib-form.php', 'includes/class-clib-guide.php',
 		'includes/class-clib-health.php', 'includes/class-clib-import.php',
 		'includes/class-clib-items.php', 'includes/class-clib-layout.php',
 		'includes/class-clib-loans.php', 'includes/class-clib-lookup-media.php',
