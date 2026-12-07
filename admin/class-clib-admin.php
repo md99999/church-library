@@ -36,6 +36,7 @@ class CLIB_Admin {
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_action( 'admin_notices', array( 'CLIB_Health', 'notice' ) ); // Branch-named folder, second copy or .git folder.
 		add_action( 'admin_init', array( 'CLIB_Perms', 'ensure_admin_caps' ) ); // Administrators always hold every library capability, including ones added in updates.
+		add_action( 'admin_init', array( 'CLIB_Perms', 'harden_librarian_role' ) ); // Church Librarian never holds anything beyond "read" + library capabilities.
 
 		$actions = array(
 			'clib_save_item',

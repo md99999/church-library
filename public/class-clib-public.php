@@ -119,7 +119,7 @@ class CLIB_Public {
 				esc_html( $def[3] )
 			);
 		}
-		if ( current_user_can( 'clib_view' ) && current_user_can( 'edit_posts' ) ) {
+		if ( current_user_can( 'clib_view' ) && ( current_user_can( 'edit_posts' ) || CLIB_Perms::can_see_staff_fields() ) ) { // Staff, including Church Librarians (who have no edit_posts).
 			$links[] = '<a href="' . esc_url( admin_url( 'admin.php?page=clib-catalog' ) ) . '">' . esc_html__( 'Admin', 'church-library' ) . '</a>';
 		}
 		if ( count( $links ) > 1 ) {
