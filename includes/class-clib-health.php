@@ -64,7 +64,7 @@ class CLIB_Health {
 		'church-library.php', 'includes/', 'includes/.htaccess',
 		'includes/class-clib-attribution.php', 'includes/class-clib-audit.php',
 		'includes/class-clib-bulk.php', 'includes/class-clib-db.php',
-		'includes/class-clib-export.php', 'includes/class-clib-form.php', 'includes/class-clib-guide.php',
+		'includes/class-clib-export.php', 'includes/class-clib-form.php', 'includes/class-clib-guard.php', 'includes/class-clib-guide.php',
 		'includes/class-clib-health.php', 'includes/class-clib-import.php',
 		'includes/class-clib-items.php', 'includes/class-clib-layout.php',
 		'includes/class-clib-loans.php', 'includes/class-clib-lookup-media.php',

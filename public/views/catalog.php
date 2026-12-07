@@ -150,18 +150,21 @@ $clib_args     = array(
 );
 $clib_args['order'] = 'updated_at' === $clib_args['orderby'] ? 'desc' : 'asc'; // From the whitelisted value, not the raw parameter.
 
-/**
- * Searches per minute allowed from one guest IP address (or one logged-in
- * user). Filter to 0 to turn the limit off, for example when every visitor
- * reaches the site through one proxy address.
+/*
+ * Bot protection (CLIB_Guard): an oversized raw term is refused, and searches
+ * are rate limited per IP address (per user when logged in). On the catalog page
+ * this was already enforced in template_redirect with HTTP 429 / 400; the same
+ * decision (made once per request) is applied here in case the shortcode runs
+ * somewhere that early check did not recognise.
  */
-$clib_limit   = (int) apply_filters( 'clib_catalog_search_rate_limit', 60 );
-$clib_limited = '' !== $clib_args['q'] && CLIB_Util::rate_limited( 'catalog_search', $clib_limit, MINUTE_IN_SECONDS );
+$clib_state = CLIB_Guard::search_state();
 
 $clib_rows  = array();
 $clib_total = 0;
-if ( $clib_limited ) {
+if ( 'limited' === $clib_state ) {
 	echo '<div class="clib-notice clib-notice-warning" role="status">' . esc_html__( 'Too many searches in a short time. Please wait a minute and try again.', 'church-library' ) . '</div>';
+} elseif ( 'too_long' === $clib_state ) {
+	echo '<div class="clib-notice clib-notice-warning" role="status">' . esc_html__( 'That search is too long. Please use fewer words.', 'church-library' ) . '</div>';
 } else {
 	// Database errors are never shown to visitors (even with WP_DEBUG_DISPLAY on);
 	// a failure is written to the Audit Log, at most once an hour.

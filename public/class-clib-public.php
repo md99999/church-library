@@ -5,7 +5,8 @@
  *
  * Every page checks access on the server (public-view setting and the role
  * permission matrix) before rendering anything. Every form carries an
- * action-bound nonce, and the handler re-checks the capability before acting.
+ * action-bound nonce plus the CLIB_Guard honeypot and signed timing token, and
+ * the handler re-checks the capability before acting.
  *
  * @package ChurchLibrary
  */
@@ -36,6 +37,7 @@ class CLIB_Public {
 			);
 		}
 		add_action( 'template_redirect', array( __CLASS__, 'handle' ) );
+		CLIB_Guard::init();
 	}
 
 	/** Activation hook: create the library pages. */
@@ -155,7 +157,8 @@ class CLIB_Public {
 		}
 		return '<form method="post" action="' . esc_url( get_permalink() ) . '" ' . $extra_attrs . '>'
 			. '<input type="hidden" name="clib_front_action" value="' . esc_attr( $action ) . '">'
-			. wp_nonce_field( 'clib_front_' . $action, '_clib_nonce', false, false );
+			. wp_nonce_field( 'clib_front_' . $action, '_clib_nonce', false, false )
+			. CLIB_Guard::fields( $action );
 	}
 
 	/* ---------------------------------------------------------------------
@@ -173,6 +176,11 @@ class CLIB_Public {
 		}
 		if ( ! is_user_logged_in() || ! current_user_can( self::ACTIONS[ $action ] ) ) {
 			wp_die( esc_html__( 'You do not have permission to do that.', 'church-library' ), 403 );
+		}
+		// Bot checks: honeypot empty and a signed form timestamp that is neither too new nor too old.
+		$bot = CLIB_Guard::check_form( $action, $_POST ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified above; fields only compared, never stored.
+		if ( '' !== $bot ) {
+			CLIB_Guard::refuse_form( $bot, $action );
 		}
 		call_user_func( array( __CLASS__, 'do_' . $action ) );
 	}

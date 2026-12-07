@@ -11,10 +11,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class CLIB_Audit {
 
-	public static function log( $action, $object_type = '', $object_id = 0, $details = '' ) {
+	/**
+	 * Write one audit entry.
+	 *
+	 * @param string      $action      Action name.
+	 * @param string      $object_type Object type.
+	 * @param int         $object_id   Object id.
+	 * @param string      $details     Plain-text details.
+	 * @param string|null $ip_value    Stored instead of REMOTE_ADDR when given: security
+	 *                                 events pass a keyed hash ("h:" + hex) so raw
+	 *                                 addresses of anonymous visitors are never stored.
+	 */
+	public static function log( $action, $object_type = '', $object_id = 0, $details = '', $ip_value = null ) {
 		global $wpdb;
 		$ip = '';
-		if ( isset( $_SERVER['REMOTE_ADDR'] ) ) {
+		if ( null !== $ip_value ) {
+			$ip = 1 === preg_match( '/^h:[a-z0-9]{1,40}$/D', (string) $ip_value ) ? (string) $ip_value : '';
+		} elseif ( isset( $_SERVER['REMOTE_ADDR'] ) ) {
 			// REMOTE_ADDR only: forwarded headers are client-controlled and spoofable.
 			$candidate = filter_var( wp_unslash( $_SERVER['REMOTE_ADDR'] ), FILTER_VALIDATE_IP ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 			$ip        = $candidate ? $candidate : '';

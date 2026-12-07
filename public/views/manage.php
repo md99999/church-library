@@ -36,7 +36,7 @@ if ( ! $clib_item ) {
 }
 
 $clib_form_url    = get_permalink();
-$clib_form_hidden = '<input type="hidden" name="clib_front_action" value="save_item">' . wp_nonce_field( 'clib_front_save_item', '_clib_nonce', false, false );
+$clib_form_hidden = '<input type="hidden" name="clib_front_action" value="save_item">' . wp_nonce_field( 'clib_front_save_item', '_clib_nonce', false, false ) . CLIB_Guard::fields( 'save_item' );
 $clib_cancel_url  = $clib_item ? CLIB_Pages::url( 'catalog', array( 'clib_item' => $clib_item->item_code ) ) : CLIB_Pages::url( 'catalog' );
 require CLIB_DIR . 'includes/views/item-form.php';
 
