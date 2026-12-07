@@ -39,6 +39,10 @@ class CLIB_DB {
 			self::install();
 			CLIB_Perms::ensure_admin_caps();
 		}
+		// 1.5.0 added the Church Librarian role; create it once on sites upgraded from earlier versions.
+		if ( (int) get_option( 'clib_role_version' ) < CLIB_Perms::ROLE_VERSION ) {
+			CLIB_Perms::ensure_librarian_role();
+		}
 		// 1.1 added a page per task; create them once for sites upgraded from 1.0.
 		if ( get_option( 'clib_pages_version' ) !== CLIB_VERSION ) {
 			add_action( 'init', array( 'CLIB_Pages', 'setup' ), 20 );

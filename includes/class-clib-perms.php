@@ -7,6 +7,10 @@
  * hold every capability and cannot be edited in the matrix. Plugin settings,
  * the permission matrix and the audit log always require manage_options.
  *
+ * The plugin also adds a "Church Librarian" role: Subscriber's access to
+ * WordPress plus every library capability, but never manage_options, so
+ * librarians run the library without reaching WordPress or library settings.
+ *
  * @package ChurchLibrary
  */
 
@@ -15,6 +19,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class CLIB_Perms {
+
+	/** Role slug for the plugin's own "Church Librarian" role. */
+	const ROLE = 'clib_librarian';
+
+	/** Bumped when the librarian role's default capabilities change. */
+	const ROLE_VERSION = 1;
+
+	/**
+	 * WordPress core capabilities the librarian role holds. Deliberately only
+	 * "read" (the same as Subscriber): enough to sign in, reach the dashboard
+	 * and edit their own profile. Never add manage_options, edit_users,
+	 * promote_users, edit_posts, upload_files, unfiltered_html or any plugin /
+	 * theme capability here.
+	 */
+	const ROLE_CORE_CAPS = array( 'read' );
 
 	public static function caps() {
 		return array(
@@ -39,9 +58,93 @@ class CLIB_Perms {
 		);
 	}
 
+	/**
+	 * Capabilities granted to a new Church Librarian role: Subscriber's "read"
+	 * plus every library capability. Library settings, the permission matrix
+	 * and the audit log stay behind manage_options, which this role never has.
+	 *
+	 * @return array cap => true.
+	 */
+	public static function librarian_caps() {
+		$caps = array();
+		foreach ( self::ROLE_CORE_CAPS as $cap ) {
+			$caps[ $cap ] = true;
+		}
+		foreach ( array_keys( self::caps() ) as $cap ) {
+			$caps[ $cap ] = true;
+		}
+		return $caps;
+	}
+
+	/**
+	 * Create the Church Librarian role once per role version. If an
+	 * administrator later trims its library capabilities in the permission
+	 * matrix, those choices are kept: an existing role is only checked for
+	 * capabilities it must never hold, never refilled.
+	 */
+	public static function ensure_librarian_role() {
+		$role = get_role( self::ROLE );
+		if ( ! $role && (int) get_option( 'clib_role_version' ) < self::ROLE_VERSION ) {
+			$role = add_role( self::ROLE, 'Church Librarian', self::librarian_caps() ); // translate_user_role() translates the stored name on display.
+		}
+		self::harden_librarian_role();
+		update_option( 'clib_role_version', self::ROLE_VERSION, false );
+	}
+
+	/** Run on every admin load and after any role change made by this plugin. */
+	public static function harden_librarian_role() {
+		$role = get_role( self::ROLE );
+		if ( $role ) {
+			self::strip_dangerous_caps( $role );
+		}
+	}
+
+	/**
+	 * Defence in depth: the librarian role may only hold "read" and library
+	 * capabilities. Anything else (added by hand, by another plugin or by a
+	 * tampered option) is removed so the role can never become an
+	 * administrator by another name.
+	 *
+	 * @param WP_Role $role Librarian role.
+	 */
+	private static function strip_dangerous_caps( $role ) {
+		$allowed = array_merge( self::ROLE_CORE_CAPS, array_keys( self::caps() ) );
+		foreach ( array_keys( (array) $role->capabilities ) as $cap ) {
+			if ( ! in_array( $cap, $allowed, true ) ) {
+				$role->remove_cap( $cap );
+			}
+		}
+	}
+
+	/**
+	 * On uninstall: move anyone still holding the librarian role to
+	 * Subscriber (so their accounts keep working with no extra access), then
+	 * delete the role.
+	 */
+	public static function remove_librarian_role() {
+		if ( get_role( self::ROLE ) ) {
+			$users = get_users(
+				array(
+					'role'   => self::ROLE,
+					'fields' => 'ID',
+				)
+			);
+			foreach ( $users as $user_id ) {
+				$user = new WP_User( (int) $user_id );
+				$user->remove_role( self::ROLE );
+				if ( ! $user->roles ) {
+					$user->add_role( 'subscriber' );
+				}
+			}
+			remove_role( self::ROLE );
+		}
+		delete_option( 'clib_role_version' );
+	}
+
 	/** On first activation: apply the default matrix. */
 	public static function install_defaults() {
 		self::ensure_admin_caps();
+		self::ensure_librarian_role();
 		if ( get_option( 'clib_caps_installed' ) ) {
 			return;
 		}
@@ -103,9 +206,11 @@ class CLIB_Perms {
 			}
 		}
 		self::ensure_admin_caps();
+		self::harden_librarian_role();
 	}
 
 	public static function remove_all() {
+		self::remove_librarian_role();
 		foreach ( wp_roles()->role_objects as $role ) {
 			foreach ( array_keys( self::caps() ) as $cap ) {
 				$role->remove_cap( $cap );

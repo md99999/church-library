@@ -80,7 +80,7 @@ There is no build step: no compiler, bundler or dependencies. The plugin is the 
 From a clone of the repository:
 
 ```bash
-git archive --format=zip --prefix=church-library/ -o ../church-library-1.4.3.zip HEAD
+git archive --format=zip --prefix=church-library/ -o ../church-library-1.5.0.zip HEAD
 ```
 
 (Change the version number to match the `Version:` line in `church-library.php`.) This packs the last commit, not uncommitted edits, and `.gitattributes` keeps development-only files (`.gitattributes`, `.gitignore`, `.github/`, `tools/`) out of the zip. It works the same in Git Bash, PowerShell or a Linux/macOS terminal.
@@ -151,13 +151,22 @@ Default permissions (editable in *Library - Settings*):
 | Role | View | Add & edit | Delete | Check out / in | Reports | Import / export | List of Values |
 | --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
 | Administrator | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Church Librarian | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Editor | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Author | ✓ | ✓ | | ✓ | ✓ | | |
 | Contributor | ✓ | ✓ | | ✓ | ✓ | | |
 | Subscriber | ✓ | | | | | | |
 | Public (not logged in) | ✓ when *Public catalog* is on | | | | | | |
 
-Permissions are stored as real WordPress capabilities (`clib_view`, `clib_manage_items`, `clib_delete_items`, `clib_circulate`, `clib_reports`, `clib_import`, `clib_manage_lists`), so they also work with role-editor plugins.
+Permissions are stored as real WordPress capabilities (`clib_view`, `clib_manage_items`, `clib_delete_items`, `clib_circulate`, `clib_reports`, `clib_import`, `clib_manage_lists`, `clib_bulk_edit`), so they also work with role-editor plugins.
+
+### Church Librarian role
+
+The plugin adds a **Church Librarian** role (`clib_librarian`) for the people who run the library. It holds WordPress's `read` capability (the same as Subscriber) plus every library capability above, including *Bulk edit locations*. It never holds `manage_options`, so *Library - Settings* (and the permission matrix in it), the *Audit Log*, the installation health check and all WordPress settings stay with administrators. It also has no `edit_posts`, `upload_files`, `edit_users`, `promote_users`, `unfiltered_html` or plugin and theme capabilities.
+
+- The role is created on activation, or on the first page load after updating to 1.5.0. Its library capabilities can be trimmed in the permission matrix like any other role, and an update does not refill them.
+- On every dashboard load and every matrix save, any capability other than `read` and the library capabilities is removed from the role, so a role-editor plugin or a hand edit cannot turn it into an administrator by another name.
+- On uninstall, users who still have the role are moved to Subscriber and the role is deleted.
 
 Borrower names are visible only to users who can check items out, unless *Borrower names* is enabled in settings. Guests never see them.
 
@@ -244,6 +253,12 @@ USER.md                   User guide (also shown under Library > User Guide)
 ```
 
 ## Changelog
+
+### 1.5.0
+- New **Church Librarian** role for the people who run the library: every library permission (catalog, add and edit, delete, check out and in, reports, import and export, List of Values, bulk location edits, Data Tools) on top of Subscriber's access to WordPress. Settings, the permission matrix, the Audit Log and all WordPress administration stay with administrators. See *Roles and permissions > Church Librarian role*.
+- Any capability outside `read` and the library capabilities is stripped from the role on every dashboard load and matrix save. On uninstall, librarians are moved to Subscriber before the role is removed.
+- The **Admin** link in the library pages' menu now shows for library staff without `edit_posts` (such as Church Librarians), not only for Contributors and above.
+- New test `tools/tests/librarian-role-test.php`.
 
 ### 1.4.3
 Bot protection for the public library pages (`CLIB_Guard`, see *Security > How the plugin is protected*).

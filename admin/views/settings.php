@@ -179,7 +179,7 @@ $clib_pids   = get_option( CLIB_Pages::OPTION, array() );
 	</table>
 
 	<h2><?php esc_html_e( 'Role permissions', 'church-library' ); ?></h2>
-	<p class="description"><?php esc_html_e( 'Administrators always have every permission. Settings, permissions and the audit log are limited to administrators.', 'church-library' ); ?></p>
+	<p class="description"><?php esc_html_e( 'Administrators always have every permission. Settings, permissions and the audit log are limited to administrators. Church Librarian is the plugin's own role for the people who run the library: it has no WordPress or library settings access, whatever is ticked here.', 'church-library' ); ?></p>
 	<table class="widefat striped clib-matrix">
 		<thead><tr>
 			<th><?php esc_html_e( 'Role', 'church-library' ); ?></th>

@@ -47,11 +47,14 @@ What you can see and do depends on your role on the website. An administrator ca
 | Role | Browse | Add & edit | Check out / in | Reports | Delete | Import / export | List of Values |
 | --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
 | Administrator | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Church Librarian | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Editor | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Author | ✓ | ✓ | ✓ | ✓ | | | |
 | Contributor | ✓ | ✓ | ✓ | ✓ | | | |
 | Subscriber | ✓ | | | | | | |
 | Visitor (not logged in) | ✓ if the catalog is public | | | | | | |
+
+**Church Librarian** is a role the plugin adds for the people who run the library. It can do everything in the library (including bulk location changes and Data Tools) but nothing else on the website: like a Subscriber, it can sign in and edit its own profile, but it cannot write posts or pages, upload to the Media Library outside the library, manage users, plugins or themes, or open **Library - Settings** or the **Audit Log**. To make someone a librarian, an administrator opens **Users**, edits the person and picks *Church Librarian* as their role.
 
 Some information is for the library team only:
 
@@ -263,7 +266,7 @@ Deactivating or deleting the plugin **keeps** all library data in the database, 
 
 - **Keep borrower details private.** Names and contact details are shown to the library team so you can follow up loans. Don't share them, print them on public notices or copy them elsewhere.
 - **Log out** on shared computers, especially at the library desk.
-- **Give people the lowest role they need.** Volunteers who only check items in and out don't need to be editors.
+- **Give people the lowest role they need.** Volunteers who only check items in and out don't need to be editors. People who run the library should be **Church Librarians**, not Editors or Administrators: they get every library screen and nothing else on the website.
 - **Use strong, unique passwords** for website accounts, and turn on two-factor sign-in if your site offers it.
 - **Prefer Archive to Delete.** Archiving can be undone; deleting can't.
 - **Keep the site updated.** Administrators should keep WordPress, PHP, the theme and plugins up to date, take regular backups and serve the site over HTTPS. The disclaimer in [README.md](README.md) applies.
