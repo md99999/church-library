@@ -102,6 +102,9 @@ function wp_parse_args( $args, $defaults ) {
 function wp_hash( $data ) {
 	return hash_hmac( 'md5', (string) $data, 'test-salt' );
 }
+function wp_salt( $scheme = 'auth' ) {
+	return 'test-salt-' . $scheme;
+}
 function is_user_logged_in() {
 	return $GLOBALS['clib_test_user'] > 0;
 }
@@ -164,6 +167,7 @@ class CLIB_DB {
 
 require dirname( __DIR__, 2 ) . '/includes/class-clib-util.php';
 require dirname( __DIR__, 2 ) . '/includes/class-clib-items.php';
+require dirname( __DIR__, 2 ) . '/includes/class-clib-guard.php';
 
 /* ------------------------------------------------------------ Tiny runner. */
 $GLOBALS['clib_test_pass'] = 0;

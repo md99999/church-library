@@ -96,6 +96,10 @@ class CLIB_Audit {
 	public static function log_error( $src, $msg ) {
 		self::$logged[] = $msg;
 	}
+	public static $events = array();
+	public static function log( $action, $type = '', $id = 0, $details = '', $ip = null ) {
+		self::$events[] = array( $action, $details, $ip );
+	}
 }
 
 /** Render the listing for a $_GET and return the HTML. */
@@ -104,6 +108,7 @@ function clib_render( array $get, $total = 200 ) {
 	$GLOBALS['wpdb']->total     = $total;
 	$GLOBALS['wpdb']->prepared  = array();
 	$GLOBALS['clib_test_transients'] = array();
+	CLIB_Guard::reset();
 	ob_start();
 	include dirname( __DIR__, 2 ) . '/public/views/catalog.php';
 	return ob_get_clean();
@@ -175,21 +180,46 @@ $GLOBALS['clib_test_caps'] = array();
 $_GET                            = array( 'clib_q' => 'hymn' );
 $GLOBALS['clib_test_transients'] = array();
 for ( $i = 0; $i < 60; $i++ ) {
-	CLIB_Util::rate_limited( 'catalog_search', 60, 60 );
+	CLIB_Guard::reset();
+	clib_check( 'ok' === CLIB_Guard::search_state(), 'search ' . ( $i + 1 ) . ' of 60 allowed' );
 }
+CLIB_Guard::reset();
 $GLOBALS['wpdb']->prepared = array();
 ob_start();
 include dirname( __DIR__, 2 ) . '/public/views/catalog.php';
 $html = ob_get_clean();
 clib_check( false !== strpos( $html, 'Too many searches' ), 'over-limit visitor sees the wait message' );
 clib_check( array() === $GLOBALS['wpdb']->prepared, 'over-limit request runs no query' );
+$clib_ev = array_values( array_filter( CLIB_Audit::$events, function ( $e ) {
+	return 'search_limited' === $e[0];
+} ) );
+clib_check( 1 === count( $clib_ev ), 'first refusal is logged once' );
+clib_check( isset( $clib_ev[0] ) && 1 === preg_match( '/^h:[a-f0-9]{16}$/', $clib_ev[0][2] ), 'logged with a hashed IP' );
+clib_check( false === strpos( json_encode( CLIB_Audit::$events ) . json_encode( $GLOBALS['clib_test_transients'] ), '192.0.2.10' ), 'raw IP stored nowhere' );
+CLIB_Guard::reset();
+ob_start();
+include dirname( __DIR__, 2 ) . '/public/views/catalog.php';
+ob_end_clean();
+clib_check( 1 === count( array_filter( CLIB_Audit::$events, function ( $e ) {
+	return 'search_limited' === $e[0];
+} ) ), 'further refusals in the window are not logged again' );
 
 // Browsing without a term is never limited.
 $_GET = array( 'clib_page' => '2' );
+CLIB_Guard::reset();
 ob_start();
 include dirname( __DIR__, 2 ) . '/public/views/catalog.php';
 $html = ob_get_clean();
 clib_check( false === strpos( $html, 'Too many searches' ), 'browsing without a term is not limited' );
+
+// An oversized raw term is refused before any query.
+$html = clib_render( array( 'clib_q' => str_repeat( 'a', 401 ) ) );
+clib_check( false !== strpos( $html, 'too long' ), 'oversized term refused with a message' );
+clib_check( array() === $GLOBALS['wpdb']->prepared, 'oversized term runs no query' );
+$html = clib_render( array( 'clib_q' => str_repeat( 'a', 100 ) ) );
+clib_check( false === strpos( $html, 'too long' ) && array() !== $GLOBALS['wpdb']->prepared, '100-character term (the box maximum) still searches' );
+$html = clib_render( array( 'clib_q' => str_repeat( "\u{1F600}", 100 ) ) );
+clib_check( false === strpos( $html, 'too long' ), '100 four-byte characters (400 bytes) still accepted' );
 
 // A failed query shows nothing technical and is logged.
 $GLOBALS['wpdb'] = new class() extends CLIB_Test_WPDB {

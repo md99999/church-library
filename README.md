@@ -80,7 +80,7 @@ There is no build step: no compiler, bundler or dependencies. The plugin is the 
 From a clone of the repository:
 
 ```bash
-git archive --format=zip --prefix=church-library/ -o ../church-library-1.4.2.zip HEAD
+git archive --format=zip --prefix=church-library/ -o ../church-library-1.4.3.zip HEAD
 ```
 
 (Change the version number to match the `Version:` line in `church-library.php`.) This packs the last commit, not uncommitted edits, and `.gitattributes` keeps development-only files (`.gitattributes`, `.gitignore`, `.github/`, `tools/`) out of the zip. It works the same in Git Bash, PowerShell or a Linux/macOS terminal.
@@ -172,7 +172,23 @@ If you find a security issue, please **email it privately to sysop@maddogproduct
 The plugin was built to be safe on a public church website:
 
 - **SQL injection**: every query uses `$wpdb->prepare()` or `$wpdb->insert()/update()` with formats. Table and column names come from fixed whitelists, `LIKE` values go through `esc_like()`, and sort columns/directions are whitelisted.
-- **Public catalog search** (the search box and filters on *Library - Catalog*, open to guests when the catalog is public): the term is cut to 800 bytes before any processing, then sanitised (tags, percent-encoded octets, control characters and null bytes removed, invalid UTF-8 dropped) and capped at 100 characters; filters are integers or whitelisted values and arrays are rejected. The term is only ever a bound `LIKE` value after `esc_like()`, never SQL text, a file path or a command. Guests cannot search barcodes (staff-only data). Searches are limited to 60 a minute per IP address (per user when logged in), counted under a keyed hash so raw IPs are not stored; change it with the `clib_catalog_search_rate_limit` filter (0 turns it off, for example behind a proxy that gives every visitor the same address). Page links are rebuilt from the sanitised values only, never echoed from the request URL, and database errors are never shown to visitors (they go to the Audit Log, at most once an hour). The tests in `tools/tests/` check all of this.
+- **Public catalog search** (the search box and filters on *Library - Catalog*, open to guests when the catalog is public): the term is cut to 800 bytes before any processing, then sanitised (tags, percent-encoded octets, control characters and null bytes removed, invalid UTF-8 dropped) and capped at 100 characters; filters are integers or whitelisted values and arrays are rejected. The term is only ever a bound `LIKE` value after `esc_like()`, never SQL text, a file path or a command. Guests cannot search barcodes (staff-only data). A raw term over 400 bytes (more than the 100-character box can send) is refused with HTTP 400 before it is sanitised. Searches are limited to 60 a minute per IP address (per user when logged in), counted under a keyed hash so raw IPs are not stored; over the limit the catalog page answers HTTP 429 with `Retry-After` before the theme renders anything. Searches that look like probes (SQL injection, script tags, path traversal, template or JNDI strings) are logged when 5 arrive from one address within 10 minutes; they are not blocked, since they cannot do anything and real titles can contain an apostrophe. See *Bot protection* below for the settings. Page links are rebuilt from the sanitised values only, never echoed from the request URL, and database errors are never shown to visitors (they go to the Audit Log, at most once an hour). The tests in `tools/tests/` check all of this.
+- **Bot protection** (`CLIB_Guard`, added in 1.4.3): every front-end POST form (check out, check in, add/edit item, archive, delete, report export) carries a **honeypot** field hidden from people (off-screen, `aria-hidden`, not in the tab order, `autocomplete="off"`) and a **timing token**, `<time>.<HMAC-SHA256>`, signed with a key derived from the WordPress nonce salt and bound to the form action and user ID, so it cannot be forged, edited, moved to another form or reused by another account. A form is refused if the honeypot has a value, the token is missing, malformed or mis-signed, it was sent sooner than a person could fill it in (3 seconds; 1 second for check out and check in, where barcode scanners are fast), or it is older than a day. The refusal does not say which check failed. Refusals, search rate-limit hits and probe bursts are written to the Audit Log as `bot_form`, `search_limited` and `search_probe` with a **keyed hash of the IP** (`h:` + 16 hex characters) instead of the address. Logging is throttled to one entry per client, event and reason per 10 minutes and to 30 entries an hour site-wide, so a flood cannot fill the database. Every limit can be set in `wp-config.php` and is clamped to a safe range:
+
+  | Constant | Default | Range | What it does |
+  |---|---|---|---|
+  | `CLIB_FORM_MIN_SECONDS` | 3 | 0-60 | Minimum seconds before an item, export, archive or delete form may be sent |
+  | `CLIB_FORM_MIN_SECONDS_CIRCULATION` | 1 | 0-60 | Same for check out and check in |
+  | `CLIB_FORM_MAX_AGE` | 86400 | 600-172800 | Oldest form accepted, in seconds |
+  | `CLIB_FORM_HONEYPOT` | 1 | 0-1 | 0 turns the honeypot off |
+  | `CLIB_SEARCH_RATE_LIMIT` | 60 | 0-10000 | Catalog searches per window per IP (per user when logged in); 0 turns it off, for example behind a proxy that gives every visitor the same address |
+  | `CLIB_SEARCH_RATE_WINDOW` | 60 | 10-3600 | Rate limit window, in seconds |
+  | `CLIB_SEARCH_MAX_BYTES` | 400 | 100-2000 | Longest raw search term accepted |
+  | `CLIB_SEARCH_PROBE_THRESHOLD` | 5 | 1-1000 | Probe searches from one client that trigger a log entry |
+  | `CLIB_SEARCH_PROBE_WINDOW` | 600 | 60-86400 | ...within this many seconds |
+  | `CLIB_SECURITY_LOG_MAX_PER_HOUR` | 30 | 1-1000 | Security log entries per hour, site-wide |
+
+  Each also has a filter, `clib_guard_<key>` (for example `clib_guard_search_limit`), applied after the constant; the 1.4.1 filter `clib_catalog_search_rate_limit` still works. A full-page cache in front of WordPress serves cached search pages without reaching these checks; that is fine, as cached pages cost nothing to serve.
 - **CSRF and authorisation**: every state-changing action is a POST to `admin-post.php` with an action-bound nonce (per item for deletes), followed by a capability check before any input is read. The AJAX lookup has a nonce and a capability check, and no `nopriv` handler.
 - **Input validation**: all input is unslashed, sanitised, stripped of control characters and null bytes, and cut to the column's maximum length, so oversized or appended strings are truncated rather than stored. Enumerations (status, condition, difficulty, list types, report names) are whitelisted. IDs that reference lists are checked to exist in the right list, and a building must belong to the selected church.
 - **Output escaping**: everything is escaped at output (`esc_html`, `esc_attr`, `esc_url`, `esc_textarea`). Admin notices are stored server-side per user and never reflected from the URL. Admin JavaScript inserts remote data with `textContent` only.
@@ -228,6 +244,14 @@ USER.md                   User guide (also shown under Library > User Guide)
 ```
 
 ## Changelog
+
+### 1.4.3
+Bot protection for the public library pages (`CLIB_Guard`, see *Security > How the plugin is protected*).
+- Every front-end POST form now has a hidden **honeypot** field and an HMAC-signed **timing token** bound to the form and user. Forms filled by bots, sent too fast (3 seconds; 1 second for check out and check in), forged, moved between forms or older than a day are refused with a plain message that does not say which check failed (HTTP 400, 403 or 429).
+- **Catalog search**: an over-limit search now gets a real **HTTP 429** with `Retry-After`, sent in `template_redirect` before the theme renders, instead of a notice inside a 200 page. Raw terms over 400 bytes are refused with HTTP 400 before sanitising. Bursts of probe searches (SQL injection, XSS, traversal, template and JNDI strings) are logged; they are not blocked.
+- New Audit Log events `bot_form`, `search_limited` and `search_probe`, stored with a **keyed hash of the IP** (`h:` + 16 hex characters), never the raw address, and throttled per client and per hour site-wide. `CLIB_Audit::log()` takes an optional hashed IP for this.
+- Every limit can be set with a `wp-config.php` constant or a `clib_guard_<key>` filter, clamped to a safe range. The 1.4.1 filter `clib_catalog_search_rate_limit` still works.
+- New test `tools/tests/bot-guard-test.php` (121 checks: forged, edited, replayed and cross-form tokens, timing windows, honeypot, configuration clamping, probe detection against real hymn and book titles, rate limit, hashed IPs, log throttling and the hourly cap). `catalog-render-test.php` now covers the 400 for oversized terms and the logging of rate-limit hits.
 
 ### 1.4.2
 - New **[User Guide (USER.md)](USER.md)** for library team members and administrators: finding, checking out and checking in items, adding and updating items, locations and Item IDs, reports and stock-taking, first-time setup, List of Values, import and export, bulk edits, Data Tools, privacy requests, uninstalling, good security habits and troubleshooting. Linked from the top of this README.

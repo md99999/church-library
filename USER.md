@@ -249,6 +249,8 @@ Exported cells that look like spreadsheet formulas get a leading `'` so they can
 
 *(Administrators only.)* Every change, check out, check in, import and export is recorded with the user, time and IP address. Use it to answer "who changed this?" or "when did this go out?".
 
+Bot-protection events are recorded here too: `bot_form` (a form failed the bot check), `search_limited` (someone searched the catalog too fast) and `search_probe` (a burst of searches that look like hacking attempts). For these the IP column shows a scrambled code starting with `h:` instead of the address. The same address always gives the same code, so you can see when one visitor is behind many entries.
+
 ### Personal data requests
 
 If a borrower asks to have their data removed, use WordPress's **Tools > Erase Personal Data**. The plugin anonymises that person's loans and replaces their name in the audit log with `[removed]`. **Tools > Export Personal Data** gives them a copy of their loans.
@@ -295,6 +297,12 @@ The result lists each skipped row and why. Usually a list value (church, buildin
 
 **"Too many searches in a short time."**
 The catalog limits how quickly one person or address can search. Wait a minute. If everyone at your church sees this at once, an administrator may need to adjust the limit (see README.md).
+
+**"That form was sent faster than we expected from a person."**
+To stop bots, library forms must be open for a moment before they are sent (3 seconds for item, export, archive and delete forms; 1 second for check out and check in). Go back, wait a few seconds and send it again. If a fast barcode scanner trips this often, an administrator can lower the check out / check in time (see README.md).
+
+**"This form could not be accepted."**
+The form failed a bot check, often because a browser extension or password manager filled in a hidden field. Reload the page and try again, and if it keeps happening, try another browser.
 
 ## 15. Getting help
 
