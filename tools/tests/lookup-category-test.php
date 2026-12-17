@@ -268,4 +268,87 @@ clib_check( $r && $r->ok && array( 'rec' ) === CLIB_Test_Provider::$calls, 'Musi
 $r = clib_ajax( array( 'type' => 'isbn', 'q' => '030640615X', 'media_type_id' => '4' ) );
 clib_check( $r && ! $r->ok && false !== strpos( $r->data['message'], 'barcode' ), 'Music: ISBN-10 refused with barcode hint' );
 
+/* ------------------------------------------------ Library of Congress parsing (canned response, no network). */
+
+$GLOBALS['clib_test_http'] = array();
+define( 'CLIB_VERSION', 'test' );
+function add_query_arg( $args, $url ) {
+	return $url . '?' . http_build_query( $args );
+}
+function wp_parse_url( $url, $component = -1 ) {
+	return parse_url( $url, $component );
+}
+function is_wp_error( $v ) {
+	return false;
+}
+function wp_safe_remote_get( $url, $args ) {
+	$GLOBALS['clib_test_http'][] = array( $url, $args );
+	return $GLOBALS['clib_test_http_reply'];
+}
+function wp_remote_retrieve_response_code( $r ) {
+	return $r['code'];
+}
+function wp_remote_retrieve_body( $r ) {
+	return $r['body'];
+}
+
+$GLOBALS['clib_test_http_reply'] = array(
+	'code' => 200,
+	'body' => json_encode(
+		array(
+			'results' => array(
+				array( // A collection page: skipped.
+					'title'           => 'Amazing Grace',
+					'id'              => 'http://www.loc.gov/collections/amazing-grace/about-this-collection/',
+					'original_format' => array( 'collection', 'notated music' ),
+				),
+				array( // A real score.
+					'title'           => 'Amazing grace : for SATB choir /',
+					'id'              => 'http://www.loc.gov/item/2011563725/',
+					'url'             => 'https://www.loc.gov/item/2011563725/',
+					'date'            => '1998-01-01',
+					'original_format' => array( 'notated music' ),
+					'contributor'     => array( 'newton, john, 1725-1807', array( 'smith, jane' => 'https://www.loc.gov/search/?fa=x' ) ),
+					'description'     => array( '1 score (8 p.)' ),
+					'item'            => array( 'created_published' => array( 'Dayton, Ohio : Lorenz, 1998.' ) ),
+				),
+				array( // A sound recording: skipped.
+					'title'           => 'Amazing grace (recording)',
+					'id'              => 'http://www.loc.gov/item/99999/',
+					'original_format' => array( 'sound recording' ),
+				),
+				array( // Hostile types: skipped or emptied, never fatal.
+					'title'           => array( 'x' ),
+					'id'              => 'http://www.loc.gov/item/1/',
+					'original_format' => array( 'notated music', 7 ),
+				),
+				array(
+					'title'           => 'Sing praise',
+					'id'              => 'http://www.loc.gov/item/2/',
+					'url'             => 'javascript:alert(1)',
+					'original_format' => array( 'notated music' ),
+					'contributor'     => 'not a list',
+				),
+			),
+		)
+	),
+);
+$loc = new CLIB_Lookup_LOC();
+$res = $loc->search( 'title', 'Amazing "Grace" OR title:x' );
+$req = end( $GLOBALS['clib_test_http'] );
+clib_check( 0 === strpos( $req[0], 'https://www.loc.gov/notated-music/?' ), 'LOC: https notated-music endpoint' );
+clib_check( false === strpos( urldecode( urldecode( $req[0] ) ), '"' ) && false === strpos( urldecode( urldecode( $req[0] ) ), 'title:x' ), 'LOC: quotes and field syntax stripped from the query' );
+clib_check( 2 === count( $res ), 'LOC: only notated-music items kept' );
+clib_check( 'Amazing grace : for SATB choir' === $res[0]['title'], 'LOC: title trailing slash trimmed' );
+clib_check( 'newton, john; smith, jane' === $res[0]['creator'], 'LOC: contributors from strings and objects, life dates dropped' );
+clib_check( '1998' === $res[0]['year'] && 'Dayton, Ohio : Lorenz, 1998.' === $res[0]['publisher'], 'LOC: year and publisher' );
+clib_check( false !== strpos( $res[0]['description'], 'https://www.loc.gov/item/2011563725/' ), 'LOC: https record link in description' );
+clib_check( false === strpos( $res[1]['description'], 'javascript' ) && '' === $res[1]['creator'], 'LOC: non-https link and bad contributor dropped' );
+clib_check( array() === $loc->search( 'isbn', '9790123456785' ), 'LOC: no barcode search' );
+clib_check( ! CLIB_Lookup::supports( $loc, 'isbn' ) && 'music' === CLIB_Lookup::kind( $loc ), 'LOC: title-only sheet music source' );
+
+$GLOBALS['clib_test_http_reply'] = array( 'code' => 429, 'body' => 'slow down' );
+CLIB_Lookup::$last_problem = '';
+clib_check( array() === $loc->search( 'title', 'Other hymn' ) && false !== strpos( CLIB_Lookup::$last_problem, '20 a minute' ), 'LOC: 429 explained in plain words' );
+
 clib_done();

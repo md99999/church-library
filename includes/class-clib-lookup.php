@@ -42,7 +42,7 @@ class CLIB_Lookup {
 
 	/** @return CLIB_Lookup_Provider[] keyed by id. */
 	public static function providers() {
-		$list = apply_filters( 'clib_lookup_providers', array( new CLIB_Lookup_OpenLibrary(), new CLIB_Lookup_GoogleBooks(), new CLIB_Lookup_Wikidata(), new CLIB_Lookup_MusicBrainz(), new CLIB_Lookup_Hymnary(), new CLIB_Lookup_IMSLP(), new CLIB_Lookup_Discogs() ) );
+		$list = apply_filters( 'clib_lookup_providers', array( new CLIB_Lookup_OpenLibrary(), new CLIB_Lookup_GoogleBooks(), new CLIB_Lookup_Wikidata(), new CLIB_Lookup_MusicBrainz(), new CLIB_Lookup_Hymnary(), new CLIB_Lookup_IMSLP(), new CLIB_Lookup_LOC(), new CLIB_Lookup_Discogs() ) );
 		$out  = array();
 		foreach ( (array) $list as $p ) {
 			if ( $p instanceof CLIB_Lookup_Provider ) {

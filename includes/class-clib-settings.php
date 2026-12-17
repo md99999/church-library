@@ -22,7 +22,7 @@ class CLIB_Settings {
 			'loan_days'        => 21,
 			'per_page'         => 25,
 			'lookup_enabled'   => 1,  // Title / ISBN lookup master switch.
-			'lookup_providers' => array( 'openlibrary', 'googlebooks', 'wikidata', 'musicbrainz', 'hymnary', 'imslp' ),
+			'lookup_providers' => array( 'openlibrary', 'googlebooks', 'wikidata', 'musicbrainz', 'hymnary', 'imslp', 'loc' ),
 			'google_books_key' => '', // Optional; raises the Google Books quota.
 			'discogs_token'    => '',
 			'discogs_key'      => '',
@@ -46,6 +46,9 @@ class CLIB_Settings {
 	/** Settings of sources that were removed (TMDB, dropped in 1.3.2). Never read; purged on upgrade. */
 	const REMOVED_KEYS = array( 'tmdb_token', 'tmdb_key' );
 
+	/** Free, keyless lookup sources added after 1.0, switched on once on update. 1.5.1: Library of Congress. */
+	const NEW_SOURCES = array( 'loc' );
+
 	public static function all() {
 		$opt = get_option( self::OPTION );
 		$all = array_merge( self::defaults(), is_array( $opt ) ? $opt : array() );
@@ -66,6 +69,17 @@ class CLIB_Settings {
 			if ( $had_tmdb && ! in_array( 'wikidata', $clean['lookup_providers'], true ) ) {
 				$clean['lookup_providers'][] = 'wikidata';
 			}
+		}
+		// Free, keyless sources added in a later version are switched on once for
+		// existing sites (an administrator who later unticks one keeps it off).
+		$offered = get_option( 'clib_sources_offered' );
+		$offered = is_array( $offered ) ? $offered : array();
+		$new     = array_diff( self::NEW_SOURCES, $offered );
+		if ( $new && isset( $clean['lookup_providers'] ) && is_array( $clean['lookup_providers'] ) ) {
+			$clean['lookup_providers'] = array_values( array_unique( array_merge( $clean['lookup_providers'], $new ) ) );
+		}
+		if ( $new ) {
+			update_option( 'clib_sources_offered', array_values( array_unique( array_merge( $offered, self::NEW_SOURCES ) ) ), false );
 		}
 		if ( $clean !== $opt ) {
 			update_option( self::OPTION, $clean, false );
