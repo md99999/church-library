@@ -363,13 +363,13 @@ RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .php8 .phar .pl .py .cgi .sh
 </IfModule>
 
 HTACCESS;
-	} // phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange
+	}
 
 	/** Drop all plugin data. Only called from uninstall.php when the admin opted in. */
 	public static function drop_all() {
 		global $wpdb;
 		foreach ( array( 'items', 'loans', 'lov', 'sequences', 'audit' ) as $t ) {
-			$wpdb->query( 'DROP TABLE IF EXISTS ' . self::table( $t ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- fixed table names.
+			$wpdb->query( 'DROP TABLE IF EXISTS ' . self::table( $t ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.DirectDatabaseQuery.SchemaChange -- fixed table names; uninstall with the admin's opt-in.
 		}
 	}
 }
