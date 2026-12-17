@@ -80,7 +80,7 @@ There is no build step: no compiler, bundler or dependencies. The plugin is the 
 From a clone of the repository:
 
 ```bash
-git archive --format=zip --prefix=church-library/ -o ../church-library-1.5.2.zip HEAD
+git archive --format=zip --prefix=church-library/ -o ../church-library-1.5.3.zip HEAD
 ```
 
 (Change the version number to match the `Version:` line in `church-library.php`.) This packs the last commit, not uncommitted edits, and `.gitattributes` keeps development-only files (`.gitattributes`, `.gitignore`, `.github/`, `tools/`) out of the zip. It works the same in Git Bash, PowerShell or a Linux/macOS terminal.
@@ -253,6 +253,13 @@ USER.md                   User guide (also shown under Library > User Guide)
 ```
 
 ## Changelog
+
+### 1.5.3
+- **Bulk edit: Media Type.** The Catalog's bulk edit can now change the Media Type of ticked or filtered items, alone or together with Church, Building and Room.
+- Every item that changes type gets a **new Item ID** from the new type's prefix and sequence (the same `CLIB_Items::recode()` used when one item's type is changed). Items already of that type are left alone. Moving to a non-music type clears Music Sub-category and Difficulty Level.
+- The confirmation screen shows how many items change type, how many lose music fields, a reprint warning, and a table of current and expected new Item IDs (numbers are reserved only when applied). After applying, the final old → new list is shown as a notice and each change is in the Audit Log (`item_recode`), plus the `bulk_edit` summary.
+- Safety: the media type must be an active List of Values media type (digits only, checked again at apply time); type changes are capped at 500 items per edit; the moving rows are locked (`SELECT ... FOR UPDATE`) and the type change, music-field clearing and new IDs run in one transaction that rolls back completely if any new ID cannot be given.
+- New test `tools/tests/bulk-media-test.php`.
 
 ### 1.5.2
 - **Search J.W. Pepper** link under Title on the item form, shown only for sheet music / score media types (Music). It opens J.W. Pepper's public catalog search (no account needed) in a new tab with the typed title, so staff can copy composer, arranger, voicing and publisher by hand. The plugin never requests, reads or stores J.W. Pepper pages, so no API key, scraping or terms issue.

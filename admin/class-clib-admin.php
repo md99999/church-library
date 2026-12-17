@@ -545,6 +545,16 @@ class CLIB_Admin {
 		} else {
 			/* translators: %d: number of items */
 			self::notice( sprintf( _n( '%d item updated.', '%d items updated.', $res, 'church-library' ), $res ) );
+			$clib_pairs = CLIB_Bulk::$recoded;
+			if ( $clib_pairs ) {
+				$clib_list = array();
+				foreach ( array_slice( $clib_pairs, 0, 50 ) as $clib_p ) {
+					$clib_list[] = $clib_p[0] . ' → ' . $clib_p[1];
+				}
+				$clib_more = count( $clib_pairs ) > 50 ? ' ' . sprintf( /* translators: %d: number */ __( '…and %d more (see the Audit Log).', 'church-library' ), count( $clib_pairs ) - 50 ) : '';
+				/* translators: 1: number of items 2: list of old -> new ids */
+				self::notice( sprintf( __( '%1$d new Item IDs. Reprint their labels: %2$s', 'church-library' ), count( $clib_pairs ), implode( ', ', $clib_list ) ) . $clib_more, 'warning' );
+			}
 		}
 		self::go( 'clib-catalog' );
 	}
