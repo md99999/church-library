@@ -35,6 +35,13 @@ interface CLIB_Lookup_Provider {
 
 class CLIB_Lookup {
 
+	/**
+	 * J.W. Pepper's public catalog search (no account needed). The item form links
+	 * to it with the typed title for music; the plugin never requests or parses it.
+	 * Fixed here, never taken from settings, filters or the browser.
+	 */
+	const PEPPER_SEARCH = 'https://www.jwpepper.com/s';
+
 	public static function init() {
 		add_action( 'wp_ajax_clib_lookup', array( __CLASS__, 'ajax' ) );
 		// No wp_ajax_nopriv_ hook: guests can never trigger outbound requests.

@@ -287,6 +287,30 @@
 	var hint = document.getElementById('clib-lookup-hint');
 	var sources = (cfg.lookupSources && typeof cfg.lookupSources === 'object') ? cfg.lookupSources : {};
 	var KINDS = ['book', 'video', 'music', 'recording', 'all', 'none'];
+	var webBox = document.getElementById('clib-web-search');
+	var pepper = document.getElementById('clib-search-pepper');
+	/* Fixed https base taken from the server-rendered link; only the query string is ours. */
+	var pepperBase = pepper ? String(pepper.getAttribute('href') || '') : '';
+
+	/* Point the link at the typed title. The title is encoded as one query value,
+	 * control characters are dropped and the length is capped. */
+	function updatePepper() {
+		if (!pepper || !/^https:\/\/www\.jwpepper\.com\/s$/.test(pepperBase)) {
+			return;
+		}
+		var title = String((document.getElementById('clib-title') || {}).value || '')
+			.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+		pepper.href = title ? pepperBase + '?q=' + encodeURIComponent(title) : pepperBase;
+	}
+	if (pepper) {
+		var titleBox = document.getElementById('clib-title');
+		if (titleBox) {
+			titleBox.addEventListener('input', updatePepper);
+		}
+		pepper.addEventListener('click', updatePepper); // Also covers autofill and "Use this".
+		pepper.addEventListener('focus', updatePepper);
+		updatePepper();
+	}
 
 	/* Lookup kind of the chosen media type ('' = none chosen). Only whitelisted values are used. */
 	function mediaKind() {
@@ -333,6 +357,10 @@
 			} else {
 				hint.textContent = (t.searches || '') + ' ' + titleSrc.join(', ');
 			}
+		}
+		// J.W. Pepper search link: sheet music / scores only.
+		if (webBox) {
+			webBox.hidden = kind !== 'music';
 		}
 		// Results from another media type's sources no longer apply.
 		if (box && !box.hidden) {

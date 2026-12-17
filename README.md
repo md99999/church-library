@@ -80,7 +80,7 @@ There is no build step: no compiler, bundler or dependencies. The plugin is the 
 From a clone of the repository:
 
 ```bash
-git archive --format=zip --prefix=church-library/ -o ../church-library-1.5.1.zip HEAD
+git archive --format=zip --prefix=church-library/ -o ../church-library-1.5.2.zip HEAD
 ```
 
 (Change the version number to match the `Version:` line in `church-library.php`.) This packs the last commit, not uncommitted edits, and `.gitattributes` keeps development-only files (`.gitattributes`, `.gitignore`, `.github/`, `tools/`) out of the zip. It works the same in Git Bash, PowerShell or a Linux/macOS terminal.
@@ -253,6 +253,10 @@ USER.md                   User guide (also shown under Library > User Guide)
 ```
 
 ## Changelog
+
+### 1.5.2
+- **Search J.W. Pepper** link under Title on the item form, shown only for sheet music / score media types (Music). It opens J.W. Pepper's public catalog search (no account needed) in a new tab with the typed title, so staff can copy composer, arranger, voicing and publisher by hand. The plugin never requests, reads or stores J.W. Pepper pages, so no API key, scraping or terms issue.
+- The address is a fixed constant (`CLIB_Lookup::PEPPER_SEARCH`), checked again in the browser before use; the title is sent as one encoded query value with control characters removed and a 200-character cap; the link uses `rel="noopener noreferrer"`, so the store cannot reach the form and does not see the library's address.
 
 ### 1.5.1
 - **Library of Congress** lookup source for published sheet music, octavos and scores (the loc.gov JSON API's notated-music search; free, no key). Title search only; keeps catalog records of notated music and skips collection pages and recordings; composer / arranger, publisher, year and a link to the record are filled in. Calls are spaced 3 seconds apart to stay under the API's limit of about 20 a minute, and a 429 is explained in plain words. Off by default: the API only covers the sheet music the Library has digitized (mostly 19th and early 20th century), so it rarely finds modern octavos. Tick it in Settings to use it.

@@ -17,6 +17,8 @@ tr.clib-overdue td { background: #fff1f1 !important; }
 .clib-field input[type=number] { max-width: 120px; }
 .clib-lookup-row { display: flex; gap: 6px; }
 .clib-lookup-row input { flex: 1; }
+.clib-web-search { display: block; margin-top: 6px; }
+.clib-web-search[hidden] { display: none; }
 .clib-lookup-results { border: 1px solid #c3c4c7; background: #f6f7f7; padding: 8px 12px; margin: -4px 0 12px; max-height: 360px; overflow: auto; }
 .clib-lookup-results ul { margin: 0; }
 .clib-results li { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid #dcdcde; }
