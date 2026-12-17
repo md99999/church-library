@@ -238,9 +238,11 @@ Common column headings are recognised automatically, including `Title`, `Author'
 
 Exported cells that look like spreadsheet formulas get a leading `'` so they can't run when the file is opened. The import removes it again.
 
-### Moving items between rooms in bulk
+### Moving items between rooms, or changing their media type, in bulk
 
 *(Permission: Bulk edit locations. Only administrators have it by default; an administrator can give it to other roles in Settings.)* In the dashboard **Catalog**, tick the items, choose a new church, building or room (or leave a field as *no change*), and confirm on the next screen. Up to 5,000 items at a time.
+
+You can also choose a new **Media Type** there (for example to move a set of items from Books to DVD). Each moved item gets a **new Item ID** with the new type's prefix and the next number in that type's sequence, such as BOOK-000123 becoming DVD-000046, so **reprint their labels**. The confirm screen lists the current and expected new Item IDs; after you apply, the final list is shown at the top of the page and kept in the Audit Log. Items that already have that media type keep their ID. Moving music items to a non-music type clears their Music Sub-category and Difficulty Level. Up to 500 items can change media type at a time, and if any new ID cannot be given, nothing is changed.
 
 ### Data Tools
 

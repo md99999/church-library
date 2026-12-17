@@ -128,6 +128,11 @@ $clib_pager = $clib_pages > 1 ? (string) paginate_links(
 			</label>
 		</p>
 		<p class="clib-bulk-fields">
+			<label><?php esc_html_e( 'Media Type', 'church-library' ); ?>
+				<select name="bulk_media">
+					<option value=""><?php esc_html_e( '— No change —', 'church-library' ); ?></option>
+					<?php echo CLIB_Form::lov_options( 'media_type', 0 ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in builder. ?>
+				</select></label>
 			<label><?php esc_html_e( 'Church Name', 'church-library' ); ?>
 				<select name="bulk_church" class="clib-church">
 					<option value=""><?php esc_html_e( '— No change —', 'church-library' ); ?></option>
@@ -152,7 +157,7 @@ $clib_pager = $clib_pages > 1 ? (string) paginate_links(
 				</select></label>
 			<button type="submit" class="button button-primary"><?php esc_html_e( 'Review changes…', 'church-library' ); ?></button>
 		</p>
-		<p class="description"><?php esc_html_e( 'You will see how many items will change and confirm before anything is saved.', 'church-library' ); ?></p>
+		<p class="description"><?php esc_html_e( 'You will see how many items will change and confirm before anything is saved. Changing the Media Type gives each moved item a new Item ID with the new type\'s prefix (reprint their labels), and clears the music fields when the new type is not music.', 'church-library' ); ?></p>
 	</fieldset>
 <?php endif; ?>
 
