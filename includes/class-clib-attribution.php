@@ -45,6 +45,7 @@ class CLIB_Attribution {
 		'musicbrainz' => array( 'MusicBrainz', 'https://musicbrainz.org/', 'CC0' ),
 		'hymnary'     => array( 'Hymnary.org', 'https://hymnary.org/', '' ),
 		'imslp'       => array( 'IMSLP', 'https://imslp.org/', '' ),
+		'loc'         => array( 'Library of Congress', 'https://www.loc.gov/', '' ),
 		'discogs'     => array( 'Discogs', 'https://www.discogs.com/', '' ),
 	);
 

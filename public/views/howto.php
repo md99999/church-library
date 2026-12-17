@@ -101,9 +101,9 @@ $clib_days = (int) CLIB_Settings::get( 'loan_days' );
 		array(
 			/* translators: %s: link to manage page */
 			sprintf( __( 'Open %s.', 'church-library' ), $clib_link( 'manage' ) ),
-			__( 'Type the title and press <strong>Look up</strong>, or type the ISBN and press <strong>Look up ISBN</strong>. The lookup first shows anything already in our catalog (so you don\'t add it twice), then matches found online. Press <strong>Use this</strong> on the right one to fill in the title, author, publisher, ISBN, description and cover picture.', 'church-library' ),
+			__( 'Choose the media type first (Books, DVD, Music...). It decides which online sources the lookup searches: book sources for books, movie sources for DVDs and videos, sheet music and score sources (Hymnary.org, IMSLP) for music. For music, extra boxes appear for the music sub-category (sheet music, choir, handbell...) and the difficulty level.', 'church-library' ),
+			__( 'Type the title and press <strong>Look up</strong>, or type the ISBN or barcode and press the button beside it. The lookup first shows anything already in our catalog (so you don\'t add it twice), then matches found online. Press <strong>Use this</strong> on the right one to fill in the title, author, publisher, ISBN, description and cover picture.', 'church-library' ),
 			__( 'If nothing matches, type the details in yourself. Only the title and media type are required.', 'church-library' ),
-			__( 'Choose the media type. For music, extra boxes appear for the music sub-category (sheet music, choir, handbell...) and the difficulty level.', 'church-library' ),
 			__( 'Fill in where it will live: church, building, room and location ID. Enter the number of copies and the condition.', 'church-library' ),
 			__( 'Optionally upload a photo (JPG, PNG, GIF or WebP up to 5 MB).', 'church-library' ),
 			__( 'Press <strong>Add Item</strong>. The Item ID is created for you. Write it on the item\'s label. Use <strong>Add and start another</strong> when you are entering a pile of items.', 'church-library' ),

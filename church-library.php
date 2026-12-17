@@ -3,7 +3,7 @@
  * Plugin Name:       Church Library
  * Plugin URI:        https://github.com/md99999/church-library
  * Description:       Multi-church library catalog with check out / check in, locations, reports, CSV import and role-based permissions.
- * Version:           1.5.0
+ * Version:           1.5.1
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Bill Mantz
@@ -28,8 +28,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // No direct access.
 }
 
-define( 'CLIB_VERSION', '1.5.0' );
-define( 'CLIB_DB_VERSION', '6' ); // 6: items.is_archived / archived_at.
+define( 'CLIB_VERSION', '1.5.1' );
+define( 'CLIB_DB_VERSION', '7' ); // 7: lov.lookup_kind (online lookup per media type).
 define( 'CLIB_FILE', __FILE__ );
 define( 'CLIB_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CLIB_URL', plugin_dir_url( __FILE__ ) );

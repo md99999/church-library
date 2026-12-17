@@ -97,6 +97,7 @@ class CLIB_Admin {
 				'ajaxUrl'       => admin_url( 'admin-ajax.php' ),
 				'lookupNonce'   => wp_create_nonce( 'clib_lookup' ),
 				'lookupEnabled' => (bool) CLIB_Settings::get( 'lookup_enabled' ),
+				'lookupSources' => CLIB_Lookup::sources_for_form(), // Source names per media-type kind (labels only).
 				'i18n'          => array(
 					'hide'          => __( 'Hide', 'church-library' ),
 					'confirmDelete' => __( 'Delete this permanently? This cannot be undone.', 'church-library' ),
@@ -109,6 +110,14 @@ class CLIB_Admin {
 					'inCatalog'     => __( 'Already in your catalog:', 'church-library' ),
 					'error'         => __( 'Lookup failed.', 'church-library' ),
 					'coverChosen'   => __( 'Cover image will be imported when you save.', 'church-library' ),
+					'lookTitle'     => __( 'Look up', 'church-library' ),
+					'lookIsbn'      => __( 'Look up ISBN', 'church-library' ),
+					'lookBarcode'   => __( 'Look up barcode', 'church-library' ),
+					'lookCode'      => __( 'Look up ISBN / barcode', 'church-library' ),
+					'checkCatalog'  => __( 'Check catalog', 'church-library' ),
+					'chooseType'    => __( 'Choose the Media Type first: it decides which sources are searched.', 'church-library' ),
+					'searches'      => __( 'Searches your catalog and:', 'church-library' ),
+					'catalogOnly'   => __( 'No online source for this media type. Look up checks your catalog only.', 'church-library' ),
 				),
 			)
 		);
@@ -431,13 +440,14 @@ class CLIB_Admin {
 			wp_die( esc_html__( 'Invalid list.', 'church-library' ), 400 );
 		}
 		$raw              = array(
-			'list_type'  => $type,
-			'label'      => CLIB_Util::post( 'label' ),
-			'code'       => CLIB_Util::post( 'code' ),
-			'parent_id'  => CLIB_Util::post( 'parent_id' ),
-			'is_music'   => CLIB_Util::post( 'is_music' ),
-			'sort_order' => CLIB_Util::post( 'sort_order' ),
-			'is_active'  => $id ? CLIB_Util::post( 'is_active' ) : 1,
+			'list_type'   => $type,
+			'label'       => CLIB_Util::post( 'label' ),
+			'code'        => CLIB_Util::post( 'code' ),
+			'parent_id'   => CLIB_Util::post( 'parent_id' ),
+			'is_music'    => CLIB_Util::post( 'is_music' ),
+			'lookup_kind' => CLIB_Util::post( 'lookup_kind' ),
+			'sort_order'  => CLIB_Util::post( 'sort_order' ),
+			'is_active'   => $id ? CLIB_Util::post( 'is_active' ) : 1,
 		);
 		$data             = CLIB_LOV::validate( $raw, $id );
 		if ( is_wp_error( $data ) ) {

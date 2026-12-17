@@ -98,6 +98,28 @@ class CLIB_LOV {
 		return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $t WHERE list_type = %s AND label = %s LIMIT 1", $type, $label ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
+	/**
+	 * Choices for a media type's "Online lookup" column. '' = Automatic (decided
+	 * from the Music box and the type's name), 'none' = no online lookup.
+	 */
+	public static function lookup_kinds() {
+		return array(
+			''          => __( 'Automatic', 'church-library' ),
+			'book'      => __( 'Book sources', 'church-library' ),
+			'video'     => __( 'Movie / video sources', 'church-library' ),
+			'music'     => __( 'Sheet music / score sources', 'church-library' ),
+			'recording' => __( 'CD / recording sources', 'church-library' ),
+			'all'       => __( 'All sources', 'church-library' ),
+			'none'      => __( 'No online lookup', 'church-library' ),
+		);
+	}
+
+	/** Whitelist a stored or posted lookup kind ('' when unknown). */
+	public static function lookup_kind_value( $value ) {
+		$value = is_string( $value ) ? $value : '';
+		return array_key_exists( $value, self::lookup_kinds() ) ? $value : '';
+	}
+
 	public static function is_music_type( $media_type_id ) {
 		$row = $media_type_id ? self::get( $media_type_id ) : null;
 		return $row && 'media_type' === $row->list_type && (int) $row->is_music === 1;
@@ -114,13 +136,14 @@ class CLIB_LOV {
 			return new WP_Error( 'clib_lov', __( 'Invalid list.', 'church-library' ) );
 		}
 		$data = array(
-			'list_type'  => $type,
-			'label'      => CLIB_Util::text( isset( $raw['label'] ) ? $raw['label'] : '', 100 ),
-			'code'       => '',
-			'parent_id'  => null,
-			'is_music'   => 0,
-			'sort_order' => CLIB_Util::int( isset( $raw['sort_order'] ) ? $raw['sort_order'] : 0, 0, 100000 ),
-			'is_active'  => isset( $raw['is_active'] ) ? ( empty( $raw['is_active'] ) ? 0 : 1 ) : 1,
+			'list_type'   => $type,
+			'label'       => CLIB_Util::text( isset( $raw['label'] ) ? $raw['label'] : '', 100 ),
+			'code'        => '',
+			'parent_id'   => null,
+			'is_music'    => 0,
+			'lookup_kind' => '',
+			'sort_order'  => CLIB_Util::int( isset( $raw['sort_order'] ) ? $raw['sort_order'] : 0, 0, 100000 ),
+			'is_active'   => isset( $raw['is_active'] ) ? ( empty( $raw['is_active'] ) ? 0 : 1 ) : 1,
 		);
 		if ( '' === $data['label'] ) {
 			return new WP_Error( 'clib_lov', __( 'A label is required.', 'church-library' ) );
@@ -128,6 +151,8 @@ class CLIB_LOV {
 		if ( 'media_type' === $type ) {
 			$data['code']     = CLIB_Util::code( isset( $raw['code'] ) ? $raw['code'] : '', 10 );
 			$data['is_music'] = empty( $raw['is_music'] ) ? 0 : 1;
+			// Online lookup sources for this media type: a fixed whitelist, anything else means Automatic.
+			$data['lookup_kind'] = self::lookup_kind_value( isset( $raw['lookup_kind'] ) ? $raw['lookup_kind'] : '' );
 			if ( strlen( $data['code'] ) < 2 ) {
 				return new WP_Error( 'clib_lov', __( 'Media types need an ID prefix code of 2-10 letters or digits.', 'church-library' ) );
 			}
@@ -183,9 +208,10 @@ class CLIB_LOV {
 			array(
 				'code'       => '',
 				'parent_id'  => null,
-				'is_music'   => 0,
-				'sort_order' => 0,
-				'is_active'  => 1,
+				'is_music'    => 0,
+				'lookup_kind' => '',
+				'sort_order'  => 0,
+				'is_active'   => 1,
 			)
 		);
 		$wpdb->insert(
@@ -195,11 +221,12 @@ class CLIB_LOV {
 				'code'       => $data['code'],
 				'label'      => $data['label'],
 				'parent_id'  => $data['parent_id'],
-				'is_music'   => (int) $data['is_music'],
-				'sort_order' => (int) $data['sort_order'],
-				'is_active'  => (int) $data['is_active'],
+				'is_music'    => (int) $data['is_music'],
+				'lookup_kind' => self::lookup_kind_value( $data['lookup_kind'] ),
+				'sort_order'  => (int) $data['sort_order'],
+				'is_active'   => (int) $data['is_active'],
 			),
-			array( '%s', '%s', '%s', '%d', '%d', '%d', '%d' )
+			array( '%s', '%s', '%s', '%d', '%d', '%s', '%d', '%d' )
 		);
 		return (int) $wpdb->insert_id;
 	}
@@ -223,12 +250,14 @@ class CLIB_LOV {
 				'code'       => $data['code'],
 				'label'      => $data['label'],
 				'parent_id'  => $data['parent_id'],
-				'is_music'   => (int) $data['is_music'],
-				'sort_order' => (int) $data['sort_order'],
-				'is_active'  => (int) $data['is_active'],
+				'is_music'    => (int) $data['is_music'],
+				// Keep the stored choice when a caller does not send one.
+				'lookup_kind' => self::lookup_kind_value( isset( $data['lookup_kind'] ) ? $data['lookup_kind'] : ( $before && isset( $before->lookup_kind ) ? $before->lookup_kind : '' ) ),
+				'sort_order'  => (int) $data['sort_order'],
+				'is_active'   => (int) $data['is_active'],
 			),
 			array( 'id' => (int) $id ),
-			array( '%s', '%s', '%d', '%d', '%d', '%d' ),
+			array( '%s', '%s', '%d', '%d', '%s', '%d', '%d' ),
 			array( '%d' )
 		);
 	}

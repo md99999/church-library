@@ -83,6 +83,7 @@ $clib_pids   = get_option( CLIB_Pages::OPTION, array() );
 						'musicbrainz' => __( 'MusicBrainz + Cover Art Archive: CDs, albums and recordings, by title or CD barcode, with album art. Free, no key; limited to one request per second.', 'church-library' ),
 						'hymnary'     => __( 'Hymnary.org: hymn texts by title or first line, with authors and meter. Free, no key; no cover images.', 'church-library' ),
 						'imslp'       => __( 'IMSLP (Petrucci Music Library): public-domain scores, by work title, with composer. Free, no key; no cover images.', 'church-library' ),
+						'loc'         => __( 'Library of Congress: published sheet music, octavos and scores (its notated music catalog), by title, with composer or arranger and publisher. Only covers the sheet music the Library has put online, mostly published before 1925, so it rarely finds modern octavos. Free, no key; about 20 requests a minute; no cover images.', 'church-library' ),
 						'discogs'     => __( 'Discogs: CDs, records and other music releases, by title or barcode, with cover images. Needs a free Discogs account and either a personal access token or the consumer key and secret of a Discogs app. Review the Discogs API terms before turning this on.', 'church-library' ),
 					);
 					// Fixed, https-only links shown after a source's description.
@@ -179,7 +180,7 @@ $clib_pids   = get_option( CLIB_Pages::OPTION, array() );
 	</table>
 
 	<h2><?php esc_html_e( 'Role permissions', 'church-library' ); ?></h2>
-	<p class="description"><?php esc_html_e( 'Administrators always have every permission. Settings, permissions and the audit log are limited to administrators. Church Librarian is the plugin's own role for the people who run the library: it has no WordPress or library settings access, whatever is ticked here.', 'church-library' ); ?></p>
+	<p class="description"><?php esc_html_e( 'Administrators always have every permission. Settings, permissions and the audit log are limited to administrators. Church Librarian is the plugin\'s own role for the people who run the library: it has no WordPress or library settings access, whatever is ticked here.', 'church-library' ); ?></p>
 	<table class="widefat striped clib-matrix">
 		<thead><tr>
 			<th><?php esc_html_e( 'Role', 'church-library' ); ?></th>

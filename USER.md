@@ -123,12 +123,12 @@ Anyone with a website account can open **Library - My Loans** to see the items c
 ## 8. Adding a new item
 
 1. Open **Library - Add or Edit Item** (or **Library - Add Item** in the dashboard).
-2. **Look it up first.** Type the title and press **Look up**, or type the ISBN (or scan the barcode) and press **Look up ISBN / barcode**.
+2. **Choose the media type first** (Books, DVD, Music...). It decides which online sources the lookup searches, and the line under the Title box names them. For music, extra boxes appear for the music sub-category (sheet music, choir, handbell...) and the difficulty level.
+3. **Look it up.** Type the title and press **Look up**, or type the ISBN (or scan the barcode) and press the button beside it (**Look up ISBN** for books, **Look up barcode** for CDs).
    - The results first show anything **already in your catalog**, so you don't add it twice.
-   - Then come matches from online sources such as Open Library, Google Books, MusicBrainz, Hymnary.org, IMSLP, Wikidata and Discogs (whichever your administrator switched on). Book sources are tried first for books, music sources for music, Wikidata for DVDs and VHS.
+   - Then come matches from the online sources that suit the media type: Open Library and Google Books for books, Wikidata for DVDs and VHS, Hymnary.org and IMSLP (and the Library of Congress, if switched on) for sheet music and scores, MusicBrainz and Discogs for music CDs (whichever your administrator switched on). Media types with no online source, such as Theatre Props and Posters, only check your catalog, and the button says **Check catalog**.
    - Press **Use this** on the right result to fill in title, author, publisher, ISBN, description and cover picture. Check what it filled in before saving.
-3. If nothing matches, type the details yourself. Only the **title** and **media type** are required.
-4. Choose the **media type**. For music, extra boxes appear for the music sub-category (sheet music, choir, handbell...) and the difficulty level.
+4. If nothing matches, type the details yourself. Only the **title** and **media type** are required.
 5. Fill in where it will live: **church**, **building**, **room** and **Location ID**. Each list only offers buildings in the chosen church and rooms in the chosen building.
 6. Enter the **number of copies** and the **condition**.
 7. Optionally upload a **photo**: JPG, PNG, GIF or WebP, up to 5 MB. The picture is cleaned when it is saved, which also removes any location (GPS) data from phone photos.

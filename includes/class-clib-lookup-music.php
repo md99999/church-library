@@ -30,7 +30,7 @@ class CLIB_Lookup_MusicBrainz implements CLIB_Lookup_Provider {
 	}
 
 	public function kind() {
-		return 'music';
+		return 'recording'; // CDs and albums, not printed music.
 	}
 
 	public function allowed_hosts() {
@@ -143,7 +143,7 @@ class CLIB_Lookup_Discogs implements CLIB_Lookup_Provider {
 	}
 
 	public function kind() {
-		return 'music';
+		return 'recording'; // CDs and albums, not printed music.
 	}
 
 	public function allowed_hosts() {
@@ -261,6 +261,11 @@ class CLIB_Lookup_Hymnary implements CLIB_Lookup_Provider {
 		return 'Hymnary.org';
 	}
 
+	/** Title search only (no ISBN or barcode search). */
+	public function supports( $type ) {
+		return 'title' === $type;
+	}
+
 	public function kind() {
 		return 'music';
 	}
@@ -350,6 +355,11 @@ class CLIB_Lookup_IMSLP implements CLIB_Lookup_Provider {
 		return 'IMSLP';
 	}
 
+	/** Title search only (no ISBN or barcode search). */
+	public function supports( $type ) {
+		return 'title' === $type;
+	}
+
 	public function kind() {
 		return 'music';
 	}
@@ -407,5 +417,150 @@ class CLIB_Lookup_IMSLP implements CLIB_Lookup_Provider {
 			);
 		}
 		return $out;
+	}
+}
+
+/**
+ * Library of Congress (https://www.loc.gov/apis/): the "notated music" format
+ * search, which covers published sheet music, octavos and scores. Free, no
+ * key; the JSON API allows about 20 requests a minute, so calls are spaced out
+ * and results are cached like every other source.
+ *
+ * Only the fields used below are read, every value is type-checked, and the
+ * result is re-sanitized by CLIB_Lookup::clean_result(). No covers are taken
+ * (cover_url() returns '').
+ */
+class CLIB_Lookup_LOC implements CLIB_Lookup_Provider {
+
+	const ENDPOINT = 'https://www.loc.gov/notated-music/';
+
+	public function id() {
+		return 'loc';
+	}
+
+	public function label() {
+		return 'Library of Congress';
+	}
+
+	/** Title search only (the API has no ISMN or barcode search). */
+	public function supports( $type ) {
+		return 'title' === $type;
+	}
+
+	public function kind() {
+		return 'music';
+	}
+
+	public function allowed_hosts() {
+		return array();
+	}
+
+	public function cover_url( $cover_ref ) {
+		return '';
+	}
+
+	public function search( $type, $query ) {
+		if ( 'title' !== $type ) {
+			return array();
+		}
+		// Letters, digits, spaces, apostrophes and hyphens only: no search syntax from the form.
+		$words = trim( preg_replace( '/\s+/u', ' ', (string) preg_replace( '/[^\p{L}\p{N}\s\'\-]/u', ' ', $query ) ) );
+		if ( strlen( $words ) < 2 ) {
+			return array();
+		}
+		CLIB_Lookup::wait_turn( 'loc', 3000 ); // About 20 a minute.
+		$data = CLIB_Lookup::http_json(
+			add_query_arg(
+				array(
+					'q'  => rawurlencode( $words ),
+					'fo' => 'json',
+					'at' => 'results',
+					'c'  => 15,
+				),
+				self::ENDPOINT
+			)
+		);
+		if ( null === $data && 429 === CLIB_Lookup::$last_status ) {
+			CLIB_Lookup::$last_problem = __( 'Library of Congress is limiting requests right now (about 20 a minute). Try again in an hour.', 'church-library' );
+		}
+		$out = array();
+		if ( ! is_array( $data ) || ! isset( $data['results'] ) || ! is_array( $data['results'] ) ) {
+			return $out;
+		}
+		foreach ( $data['results'] as $r ) {
+			if ( ! is_array( $r ) || ! self::is_item( $r ) ) {
+				continue;
+			}
+			$title = isset( $r['title'] ) && is_string( $r['title'] ) ? trim( $r['title'] ) : '';
+			if ( '' === $title ) {
+				continue;
+			}
+			$url   = isset( $r['url'] ) && is_string( $r['url'] ) ? $r['url'] : '';
+			$desc  = self::first_string( isset( $r['description'] ) ? $r['description'] : null );
+			$link  = '' !== $url && 'https' === wp_parse_url( $url, PHP_URL_SCHEME ) ? $url : '';
+			$out[] = array(
+				'title'       => rtrim( $title, ' /.:;' ),
+				'creator'     => self::contributors( $r ),
+				'publisher'   => self::publisher( $r ),
+				'year'        => isset( $r['date'] ) && is_string( $r['date'] ) && preg_match( '/^\d{4}/', $r['date'], $m ) ? $m[0] : '',
+				'identifier'  => '',
+				'description' => trim( $desc . ( '' !== $link ? "\n" . $link : '' ) ),
+				'cover_ref'   => '',
+				'cover_thumb' => '',
+			);
+			if ( count( $out ) >= 10 ) {
+				break;
+			}
+		}
+		return $out;
+	}
+
+	/** Catalog records of notated music only (skips collection and web pages). */
+	private static function is_item( array $r ) {
+		$formats = isset( $r['original_format'] ) && is_array( $r['original_format'] ) ? array_map( 'strtolower', array_filter( $r['original_format'], 'is_string' ) ) : array();
+		if ( ! in_array( 'notated music', $formats, true ) || in_array( 'collection', $formats, true ) || in_array( 'web page', $formats, true ) ) {
+			return false;
+		}
+		$id = isset( $r['id'] ) && is_string( $r['id'] ) ? $r['id'] : '';
+		return false !== strpos( $id, '/item/' ) || false !== strpos( $id, 'lccn.loc.gov' );
+	}
+
+	/** First non-empty string of a string-or-list value. */
+	private static function first_string( $v ) {
+		if ( is_string( $v ) ) {
+			return trim( $v );
+		}
+		foreach ( is_array( $v ) ? $v : array() as $s ) {
+			if ( is_string( $s ) && '' !== trim( $s ) ) {
+				return trim( $s );
+			}
+		}
+		return '';
+	}
+
+	/** Up to three contributor names; the API gives strings or { name: facet-url } objects. */
+	private static function contributors( array $r ) {
+		$names = array();
+		foreach ( array( 'contributor_names', 'contributor', 'contributors' ) as $key ) {
+			if ( empty( $r[ $key ] ) || ! is_array( $r[ $key ] ) ) {
+				continue;
+			}
+			foreach ( $r[ $key ] as $k => $v ) {
+				$name = is_string( $v ) ? $v : ( is_array( $v ) ? (string) key( $v ) : ( is_string( $k ) ? $k : '' ) );
+				$name = trim( preg_replace( '/[,.\s]*\d{4}-(\d{4})?\.?$/', '', $name ), " ,." ); // Drop life dates.
+				if ( '' !== $name && ! in_array( $name, $names, true ) ) {
+					$names[] = $name;
+				}
+				if ( count( $names ) >= 3 ) {
+					break 2;
+				}
+			}
+		}
+		return implode( '; ', $names );
+	}
+
+	private static function publisher( array $r ) {
+		$item = isset( $r['item'] ) && is_array( $r['item'] ) ? $r['item'] : array();
+		return self::first_string( isset( $item['created_published'] ) ? $item['created_published'] : null );
 	}
 }
