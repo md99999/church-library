@@ -1,0 +1,112 @@
+# Continuous integration for Church Library.
+#
+#   tests         runs the plain-PHP tests in tools/tests/ (no WordPress needed)
+#   plugin-check  builds the release zip with tools/build-zip.php and runs the
+#                 official WordPress Plugin Check against exactly what ships
+#
+# Security notes:
+# - Read-only token: nothing here can push, comment or change the repository.
+# - Third-party actions are pinned to full commit SHAs (tag in the comment), so
+#   a moved or hijacked tag cannot change what runs.
+# - Uses pull_request, never pull_request_target, so code from a fork runs
+#   without secrets or a write token.
+# - checkout does not keep the token in .git/config.
+#
+# This folder is development-only: .gitattributes and tools/build-zip.php keep
+# .github/ out of every release zip.
+
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: PHP tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: PHP version
+        run: php -v
+
+      - name: Run tools/tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          tests=( tools/tests/*-test.php )
+          if [ ${#tests[@]} -eq 0 ]; then
+            echo "::error::No tests found in tools/tests/"
+            exit 1
+          fi
+          failed=0
+          for t in "${tests[@]}"; do
+            echo "::group::$t"
+            if php "$t"; then
+              echo "PASS $t"
+            else
+              echo "::error file=$t::$t failed"
+              failed=1
+            fi
+            echo "::endgroup::"
+          done
+          exit "$failed"
+
+  plugin-check:
+    name: Plugin Check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the release zip
+        shell: bash
+        run: |
+          set -euo pipefail
+          php -m | grep -qix zip || { echo "::error::PHP zip extension is missing"; exit 1; }
+          out="$RUNNER_TEMP/build"
+          rm -rf "$out"
+          mkdir -p "$out"
+          php tools/build-zip.php "$out/church-library.zip"
+          # The zip holds one top-level church-library/ folder; Plugin Check
+          # takes the plugin slug from that folder name.
+          unzip -q "$out/church-library.zip" -d "$out"
+          test -f "$out/church-library/church-library.php"
+          echo "PLUGIN_BUILD_DIR=$out/church-library" >> "$GITHUB_ENV"
+
+      - name: Upload the built zip
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: church-library-zip
+          path: ${{ runner.temp }}/build/church-library.zip
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Run Plugin Check
+        uses: WordPress/plugin-check-action@10857da14b6c2246d15402b3e69f777edcf8c12e # v1.1.9
+        with:
+          build-dir: ${{ env.PLUGIN_BUILD_DIR }}
+          # The per-folder .htaccess files are a deliberate defence (deny direct
+          # requests on Apache). Plugin Check reports every hidden file as an
+          # error because WordPress.org does not host them; this plugin is not
+          # distributed there, so only that code is ignored. Every other check
+          # still runs, and warnings are shown as annotations on the PR.
+          ignore-codes: hidden_files

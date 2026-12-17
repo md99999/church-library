@@ -99,6 +99,17 @@ It writes `church-library-<version>.zip` next to the plugin folder, taking the v
 
 Open the zip: it must contain exactly one folder, `church-library`, with `church-library.php` directly inside it. If you see `church-library-main/`, `.git/`, `.github/` or `tools/`, it is not a release zip.
 
+### Automated checks (GitHub Actions)
+
+Every push to `main` and every pull request runs `.github/workflows/ci.yml`:
+
+- **PHP tests**: each `tools/tests/*-test.php`, with plain PHP. Run one locally with `php tools/tests/<name>-test.php`.
+- **Plugin Check**: builds the zip with `php tools/build-zip.php`, unpacks it and runs the official [WordPress Plugin Check](https://wordpress.org/plugins/plugin-check/) on exactly what ships. The built zip is attached to the run for 7 days.
+
+Plugin Check errors fail the run; warnings appear as annotations on the pull request. The one ignored code is `hidden_files`, because the per-folder `.htaccess` files are a deliberate defence and the plugin is not published on WordPress.org. `readme.txt` holds the headers Plugin Check and WordPress read: keep its `Stable tag` equal to the `Version:` in `church-library.php`.
+
+The workflow has a read-only token and pins every action to a commit SHA.
+
 ### If someone already installed a raw download
 
 *Library → Settings → Installation health* (and a notice on the Plugins screen) will say so. To fix it: deactivate the plugin, delete or rename the wrongly named folder (library data is in the database and is kept; check that *Delete all library data on uninstall* is **off** before using *Delete* on the Plugins screen), upload the proper zip, and activate it again.
@@ -248,6 +259,7 @@ admin/                    Admin controller and screen templates
 public/                   Front-end shortcode
 assets/                   CSS and JavaScript
 tools/                    Build script and tests (development only; not in release zips)
+.github/workflows/        CI: tests and Plugin Check (development only; not in release zips)
 SECURITY.md               How to report a vulnerability
 USER.md                   User guide (also shown under Library > User Guide)
 ```
