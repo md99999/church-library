@@ -139,6 +139,7 @@ class CLIB_DB {
   label varchar(100) NOT NULL,
   parent_id bigint(20) unsigned NULL,
   is_music tinyint(1) NOT NULL DEFAULT 0,
+  lookup_kind varchar(10) NOT NULL DEFAULT '',
   sort_order int(11) NOT NULL DEFAULT 0,
   is_active tinyint(1) NOT NULL DEFAULT 1,
   PRIMARY KEY  (id),

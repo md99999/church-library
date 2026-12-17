@@ -136,6 +136,7 @@ class CLIB_Public {
 				'ajaxUrl'       => admin_url( 'admin-ajax.php' ),
 				'lookupNonce'   => current_user_can( 'clib_manage_items' ) ? wp_create_nonce( 'clib_lookup' ) : '',
 				'lookupEnabled' => (bool) CLIB_Settings::get( 'lookup_enabled' ),
+				'lookupSources' => CLIB_Lookup::sources_for_form(), // Source names per media-type kind (labels only).
 				'i18n'          => array(
 					'confirmDelete' => __( 'Are you sure?', 'church-library' ),
 					'searching'     => __( 'Searching...', 'church-library' ),
@@ -144,6 +145,14 @@ class CLIB_Public {
 					'inCatalog'     => __( 'Already in your catalog:', 'church-library' ),
 					'error'         => __( 'Lookup failed.', 'church-library' ),
 					'coverChosen'   => __( 'Cover image will be imported when you save.', 'church-library' ),
+					'lookTitle'     => __( 'Look up', 'church-library' ),
+					'lookIsbn'      => __( 'Look up ISBN', 'church-library' ),
+					'lookBarcode'   => __( 'Look up barcode', 'church-library' ),
+					'lookCode'      => __( 'Look up ISBN / barcode', 'church-library' ),
+					'checkCatalog'  => __( 'Check catalog', 'church-library' ),
+					'chooseType'    => __( 'Choose the Media Type first: it decides which sources are searched.', 'church-library' ),
+					'searches'      => __( 'Searches your catalog and:', 'church-library' ),
+					'catalogOnly'   => __( 'No online source for this media type. Look up checks your catalog only.', 'church-library' ),
 					'match'         => __( 'match', 'church-library' ),
 				),
 			)

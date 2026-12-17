@@ -24,7 +24,7 @@ $clib_post  = esc_url( admin_url( 'admin-post.php' ) );
 </nav>
 
 <?php if ( 'media_type' === $clib_type ) : ?>
-	<p class="description"><?php esc_html_e( 'The ID prefix is used for new Item IDs, e.g. BOOK-000123. Tick "Music" for types that use the music sub-category and difficulty fields.', 'church-library' ); ?></p>
+	<p class="description"><?php esc_html_e( 'The ID prefix is used for new Item IDs, e.g. BOOK-000123. Tick "Music" for types that use the music sub-category and difficulty fields. "Online lookup" picks which sources the Look up buttons on the item form search for that type; Automatic decides from the Music box and the type\'s name (books, DVD / VHS / video, theatre props and posters have no online source).', 'church-library' ); ?></p>
 <?php elseif ( 'room' === $clib_type ) : ?>
 	<p class="description"><?php esc_html_e( 'Link a room to its building so the item form only offers rooms in the chosen building. Renaming a room renames it on every item that uses it.', 'church-library' ); ?></p>
 <?php elseif ( 'building' === $clib_type ) : ?>
@@ -41,6 +41,7 @@ $clib_post  = esc_url( admin_url( 'admin-post.php' ) );
 		<?php if ( 'media_type' === $clib_type ) : ?>
 			<th><?php esc_html_e( 'ID prefix', 'church-library' ); ?></th>
 			<th><?php esc_html_e( 'Music', 'church-library' ); ?></th>
+			<th><?php esc_html_e( 'Online lookup', 'church-library' ); ?></th>
 		<?php endif; ?>
 		<?php if ( 'building' === $clib_type ) : ?>
 			<th><?php esc_html_e( 'Church', 'church-library' ); ?></th>
@@ -63,6 +64,12 @@ $clib_post  = esc_url( admin_url( 'admin-post.php' ) );
 			<?php if ( 'media_type' === $clib_type ) : ?>
 				<td><input form="<?php echo esc_attr( $clib_form ); ?>" type="text" name="code" maxlength="10" pattern="[A-Za-z0-9]{2,10}" required size="8" value="<?php echo esc_attr( $clib_row->code ); ?>"></td>
 				<td><input form="<?php echo esc_attr( $clib_form ); ?>" type="checkbox" name="is_music" value="1" <?php checked( (int) $clib_row->is_music, 1 ); ?>></td>
+				<td>
+					<select form="<?php echo esc_attr( $clib_form ); ?>" name="lookup_kind" aria-label="<?php esc_attr_e( 'Online lookup', 'church-library' ); ?>"><?php echo CLIB_Form::map_options( CLIB_LOV::lookup_kinds(), CLIB_LOV::lookup_kind_value( isset( $clib_row->lookup_kind ) ? $clib_row->lookup_kind : '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?></select>
+					<?php if ( '' === CLIB_LOV::lookup_kind_value( isset( $clib_row->lookup_kind ) ? $clib_row->lookup_kind : '' ) ) : ?>
+						<br><span class="description"><?php echo esc_html( CLIB_Lookup::kind_label( CLIB_Lookup::media_kind_of( $clib_row ) ) ); ?></span>
+					<?php endif; ?>
+				</td>
 			<?php endif; ?>
 			<?php if ( 'building' === $clib_type ) : ?>
 				<td><select form="<?php echo esc_attr( $clib_form ); ?>" name="parent_id"><?php echo CLIB_Admin::lov_options( 'church', $clib_row->parent_id, __( '(any)', 'church-library' ), false ); // phpcs:ignore WordPress.Security.EscapeOutput ?></select></td>
@@ -103,6 +110,7 @@ $clib_post  = esc_url( admin_url( 'admin-post.php' ) );
 	<?php if ( 'media_type' === $clib_type ) : ?>
 		<input type="text" name="code" maxlength="10" pattern="[A-Za-z0-9]{2,10}" required size="8" placeholder="<?php esc_attr_e( 'ID prefix', 'church-library' ); ?>">
 		<label><input type="checkbox" name="is_music" value="1"> <?php esc_html_e( 'Music', 'church-library' ); ?></label>
+		<label><?php esc_html_e( 'Online lookup', 'church-library' ); ?> <select name="lookup_kind"><?php echo CLIB_Form::map_options( CLIB_LOV::lookup_kinds(), '' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></select></label>
 	<?php endif; ?>
 	<?php if ( 'building' === $clib_type ) : ?>
 		<select name="parent_id"><?php echo CLIB_Admin::lov_options( 'church', 0, __( 'Church (any)', 'church-library' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?></select>

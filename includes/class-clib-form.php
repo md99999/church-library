@@ -25,6 +25,7 @@ class CLIB_Form {
 			$attrs = '';
 			if ( 'media_type' === $type ) {
 				$attrs .= ' data-music="' . ( $row->is_music ? '1' : '0' ) . '"';
+				$attrs .= ' data-lookup="' . esc_attr( CLIB_Lookup::media_kind_of( $row ) ) . '"';
 			}
 			if ( 'building' === $type ) {
 				$attrs .= ' data-church="' . esc_attr( (int) $row->parent_id ) . '"';

@@ -199,6 +199,11 @@ class CLIB_Lookup_Wikidata implements CLIB_Lookup_Provider {
 		return 'Wikidata';
 	}
 
+	/** Title search only (no ISBN or barcode search). */
+	public function supports( $type ) {
+		return 'title' === $type;
+	}
+
 	public function kind() {
 		return 'video';
 	}

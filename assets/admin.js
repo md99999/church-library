@@ -246,9 +246,7 @@
 		body.append('type', type);
 		body.append('q', query);
 		var mediaSel = document.getElementById('clib-media');
-		var mOpt = mediaSel && mediaSel.options[mediaSel.selectedIndex];
-		body.append('music', mOpt && mOpt.getAttribute('data-music') === '1' ? '1' : '');
-		// The server decides which sources suit this media type and ranks results by the author typed.
+		// The server decides which sources suit this media type (from its List of Values entry).
 		body.append('media_type_id', mediaSel && /^[0-9]+$/.test(mediaSel.value) ? mediaSel.value : '');
 		body.append('author', ((document.getElementById('clib-creator') || {}).value || '').slice(0, 255));
 		fetch(cfg.ajaxUrl, {
@@ -286,13 +284,82 @@
 
 	var lt = document.getElementById('clib-lookup-title');
 	var li = document.getElementById('clib-lookup-isbn');
+	var hint = document.getElementById('clib-lookup-hint');
+	var sources = (cfg.lookupSources && typeof cfg.lookupSources === 'object') ? cfg.lookupSources : {};
+	var KINDS = ['book', 'video', 'music', 'all', 'none'];
+
+	/* Lookup kind of the chosen media type ('' = none chosen). Only whitelisted values are used. */
+	function mediaKind() {
+		var opt = media && media.options[media.selectedIndex];
+		if (!opt || !/^[0-9]+$/.test(opt.value)) {
+			return '';
+		}
+		var k = opt.getAttribute('data-lookup') || 'all';
+		return KINDS.indexOf(k) >= 0 ? k : 'all';
+	}
+
+	function names(kind, type) {
+		var k = sources[kind];
+		var list = k && Array.isArray(k[type]) ? k[type] : [];
+		return list.filter(function (n) { return typeof n === 'string' && n !== ''; });
+	}
+
+	/* Match the Look up buttons and hint to the chosen media type. Text only, never HTML. */
+	function updateLookupUI() {
+		var kind = mediaKind();
+		var titleSrc = kind ? names(kind, 'title') : [];
+		var codeSrc = kind ? names(kind, 'isbn') : [];
+		if (lt) {
+			lt.disabled = !kind;
+			lt.textContent = kind && !titleSrc.length ? (t.checkCatalog || 'Check catalog') : (t.lookTitle || 'Look up');
+		}
+		if (li) {
+			li.disabled = !kind;
+			if (kind && !codeSrc.length) {
+				li.textContent = t.checkCatalog || 'Check catalog';
+			} else if (kind === 'book') {
+				li.textContent = t.lookIsbn || 'Look up ISBN';
+			} else if (kind === 'music' || kind === 'video') {
+				li.textContent = t.lookBarcode || 'Look up barcode';
+			} else {
+				li.textContent = t.lookCode || 'Look up ISBN / barcode';
+			}
+		}
+		if (hint) {
+			if (!kind) {
+				hint.textContent = t.chooseType || '';
+			} else if (!titleSrc.length) {
+				hint.textContent = (kind === 'none' || cfg.lookupEnabled) ? (t.catalogOnly || '') : '';
+			} else {
+				hint.textContent = (t.searches || '') + ' ' + titleSrc.join(', ');
+			}
+		}
+		// Results from another media type's sources no longer apply.
+		if (box && !box.hidden) {
+			box.hidden = true;
+			box.textContent = '';
+		}
+	}
+	if (media && (lt || li)) {
+		media.addEventListener('change', updateLookupUI);
+		updateLookupUI();
+	}
+
 	if (lt) {
 		lt.addEventListener('click', function () {
+			if (!mediaKind()) {
+				if (media) { media.focus(); }
+				return;
+			}
 			lookup('title', (document.getElementById('clib-title') || {}).value || '');
 		});
 	}
 	if (li) {
 		li.addEventListener('click', function () {
+			if (!mediaKind()) {
+				if (media) { media.focus(); }
+				return;
+			}
 			lookup('isbn', (document.getElementById('clib-identifier') || {}).value || '');
 		});
 	}

@@ -261,6 +261,11 @@ class CLIB_Lookup_Hymnary implements CLIB_Lookup_Provider {
 		return 'Hymnary.org';
 	}
 
+	/** Title search only (no ISBN or barcode search). */
+	public function supports( $type ) {
+		return 'title' === $type;
+	}
+
 	public function kind() {
 		return 'music';
 	}
@@ -348,6 +353,11 @@ class CLIB_Lookup_IMSLP implements CLIB_Lookup_Provider {
 
 	public function label() {
 		return 'IMSLP';
+	}
+
+	/** Title search only (no ISBN or barcode search). */
+	public function supports( $type ) {
+		return 'title' === $type;
 	}
 
 	public function kind() {

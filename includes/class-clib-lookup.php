@@ -74,16 +74,34 @@ class CLIB_Lookup {
 		return in_array( $k, array( 'music', 'video' ), true ) ? $k : 'book';
 	}
 
+	/** Can a provider search by this lookup type ('title' or 'isbn')? Providers may declare supports(); default yes. */
+	public static function supports( $p, $type ) {
+		return method_exists( $p, 'supports' ) ? (bool) $p->supports( $type ) : true;
+	}
+
 	/**
-	 * Which kind of source suits a media type: 'music' (flagged as music in
-	 * List of Values), 'video' (DVD, VHS, Blu-ray, video, movie, film), 'book'
-	 * (books, magazines, bibles, hymnals) or '' when unknown (all sources).
-	 * Decided on the server from the stored list entry, not from the browser.
+	 * Which sources suit a media type: 'book', 'video', 'music', 'all' (every
+	 * source), 'none' (no online lookup; the catalog is still checked) or ''
+	 * when the type is unknown. Decided on the server from the stored list
+	 * entry, never from the browser.
 	 */
 	public static function media_kind( $media_type_id ) {
 		$mt = $media_type_id ? CLIB_LOV::get( (int) $media_type_id ) : null;
 		if ( ! $mt || 'media_type' !== $mt->list_type ) {
 			return '';
+		}
+		return self::media_kind_of( $mt );
+	}
+
+	/**
+	 * Lookup kind of a media type row. The "Online lookup" choice in List of
+	 * Values wins; Automatic decides from the Music box, then the type's code
+	 * and name.
+	 */
+	public static function media_kind_of( $mt ) {
+		$set = CLIB_LOV::lookup_kind_value( isset( $mt->lookup_kind ) ? (string) $mt->lookup_kind : '' );
+		if ( '' !== $set ) {
+			return $set;
 		}
 		if ( (int) $mt->is_music === 1 ) {
 			return 'music';
@@ -95,7 +113,60 @@ class CLIB_Lookup {
 		if ( preg_match( '/(BOOK|MAG|BIBLE|HYMNAL|NOVEL|PERIODICAL)/i', $text ) ) {
 			return 'book';
 		}
-		return '';
+		if ( preg_match( '/(PROP|POSTER|COSTUME|EQUIP|BANNER|DECOR)/i', $text ) ) {
+			return 'none'; // Physical things no online catalog describes.
+		}
+		return 'all';
+	}
+
+	/** Plain label of a lookup kind, for List of Values. */
+	public static function kind_label( $kind ) {
+		$labels = array(
+			'book'  => __( 'Automatic: book sources', 'church-library' ),
+			'video' => __( 'Automatic: movie / video sources', 'church-library' ),
+			'music' => __( 'Automatic: music sources', 'church-library' ),
+			'none'  => __( 'Automatic: no online lookup', 'church-library' ),
+		);
+		return isset( $labels[ $kind ] ) ? $labels[ $kind ] : __( 'Automatic: all sources', 'church-library' );
+	}
+
+	/** Enabled providers that suit a lookup kind, in Settings order. */
+	public static function providers_for_kind( $kind ) {
+		if ( 'none' === $kind ) {
+			return array();
+		}
+		$out = array();
+		foreach ( self::enabled_providers() as $pid => $p ) {
+			if ( 'all' === $kind || '' === $kind || self::kind( $p ) === $kind ) {
+				$out[ $pid ] = $p;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Names of the enabled sources per kind and lookup type, for the item form
+	 * (shown next to the Look up buttons). Labels only: no keys or settings.
+	 */
+	public static function sources_for_form() {
+		$out = array();
+		foreach ( array( 'book', 'video', 'music', 'all', 'none' ) as $kind ) {
+			$out[ $kind ] = array(
+				'title' => array(),
+				'isbn'  => array(),
+			);
+			if ( ! CLIB_Settings::get( 'lookup_enabled' ) ) {
+				continue;
+			}
+			foreach ( self::providers_for_kind( $kind ) as $p ) {
+				foreach ( array( 'title', 'isbn' ) as $type ) {
+					if ( self::supports( $p, $type ) ) {
+						$out[ $kind ][ $type ][] = sanitize_text_field( $p->label() );
+					}
+				}
+			}
+		}
+		return $out;
 	}
 
 	/**
@@ -132,17 +203,28 @@ class CLIB_Lookup {
 		}
 		set_transient( $rl_key, $hits + 1, 5 * MINUTE_IN_SECONDS );
 
-		$type   = CLIB_Util::enum( CLIB_Util::post( 'type', 'title' ), array( 'title', 'isbn' ), 'title' );
-		$query  = CLIB_Util::text( CLIB_Util::post( 'q' ), 200 );
-		$author = CLIB_Util::text( CLIB_Util::post( 'author' ), 255 );
-		$kind   = self::media_kind( CLIB_Util::int( CLIB_Util::post( 'media_type_id' ) ) );
-		if ( '' === $kind && CLIB_Util::post( 'music' ) ) {
-			$kind = 'music'; // Older cached admin.js.
+		$type     = CLIB_Util::enum( CLIB_Util::post( 'type', 'title' ), array( 'title', 'isbn' ), 'title' );
+		$query    = CLIB_Util::text( CLIB_Util::post( 'q' ), 200 );
+		$author   = CLIB_Util::text( CLIB_Util::post( 'author' ), 255 );
+		$media_id = CLIB_Util::int( CLIB_Util::post( 'media_type_id' ) );
+		if ( ! $media_id || ! CLIB_LOV::in_list( $media_id, 'media_type' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Choose the Media Type first, so the right sources are searched.', 'church-library' ) ) );
 		}
+		$kind = self::media_kind( $media_id );
 		if ( 'isbn' === $type ) {
 			$query = strtoupper( preg_replace( '/[^0-9Xx]/', '', $query ) );
-			if ( ! in_array( strlen( $query ), array( 10, 12, 13 ), true ) ) {
-				wp_send_json_error( array( 'message' => __( 'Enter a 10 or 13 digit ISBN, or a 12 or 13 digit CD barcode.', 'church-library' ) ) );
+			$lens  = 'book' === $kind ? array( 10, 13 ) : ( in_array( $kind, array( 'music', 'video' ), true ) ? array( 12, 13 ) : array( 10, 12, 13 ) );
+			// Digits only, except an ISBN-10 check digit may be X.
+			$well_formed = 10 === strlen( $query ) ? (bool) preg_match( '/^[0-9]{9}[0-9X]$/', $query ) : ctype_digit( $query );
+			if ( ! in_array( strlen( $query ), $lens, true ) || ! $well_formed ) {
+				if ( 'book' === $kind ) {
+					$msg = __( 'Enter a 10 or 13 digit ISBN.', 'church-library' );
+				} elseif ( 'music' === $kind || 'video' === $kind ) {
+					$msg = __( 'Enter the 12 or 13 digit barcode (UPC / EAN).', 'church-library' );
+				} else {
+					$msg = __( 'Enter a 10 or 13 digit ISBN, or a 12 or 13 digit barcode.', 'church-library' );
+				}
+				wp_send_json_error( array( 'message' => $msg ) );
 			}
 		} elseif ( strlen( $query ) < 2 ) {
 			wp_send_json_error( array( 'message' => __( 'Enter at least 2 characters.', 'church-library' ) ) );
@@ -154,23 +236,12 @@ class CLIB_Lookup {
 		);
 
 		if ( CLIB_Settings::get( 'lookup_enabled' ) ) {
-			// Sources that suit the item's media type run first, in the order shown in
-			// Library - Settings. The others run only if those find nothing, so a DVD
-			// lookup is not slowed down or cluttered by book and music sources.
-			$primary   = array();
-			$secondary = array();
-			foreach ( self::enabled_providers() as $pid => $provider ) {
-				if ( '' === $kind || self::kind( $provider ) === $kind ) {
-					$primary[ $pid ] = $provider;
-				} else {
-					$secondary[ $pid ] = $provider;
-				}
-			}
+			// Only the sources that suit the item's media type are searched (book
+			// sources for Books, Wikidata for DVD / VHS, music sources for music), in
+			// the order shown in Library - Settings. Types set to "No online lookup"
+			// only check the catalog.
 			$problems = array();
-			$remote   = self::run_providers( $primary, $type, $query, $problems );
-			if ( ! $remote && $secondary ) {
-				$remote = self::run_providers( $secondary, $type, $query, $problems );
-			}
+			$remote               = self::run_providers( self::providers_for_kind( $kind ), $type, $query, $problems );
 			$response['problems'] = $problems;
 			// Collate: best title (and author, when typed) match first. Ties keep source order.
 			if ( 'title' === $type ) {

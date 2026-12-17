@@ -46,22 +46,24 @@ $clib_lov_link = function ( $list ) {
 		<div class="clib-section">
 			<h2><?php esc_html_e( 'Item', 'church-library' ); ?></h2>
 
+			<p class="clib-field">
+				<label for="clib-media"><?php esc_html_e( 'Media Type', 'church-library' ); ?> <span class="required">*</span><?php echo $clib_lov_link( 'media_type' ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in builder. ?></label>
+				<select id="clib-media" name="media_type_id" required aria-describedby="clib-media-help"><?php echo CLIB_Form::lov_options( 'media_type', $clib_f( 'media_type_id' ), __( 'Choose...', 'church-library' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?></select>
+				<span class="description" id="clib-media-help"><?php esc_html_e( 'Choose this first: it decides which online sources the Look up buttons search.', 'church-library' ); ?></span>
+				<?php if ( $clib_item ) : ?>
+					<span class="description"><?php esc_html_e( 'Changing the media type gives the item a new Item ID with that media type\'s prefix when you save. Reprint its label afterwards.', 'church-library' ); ?></span>
+				<?php endif; ?>
+			</p>
+
 			<p class="clib-field clib-title-field">
 				<label for="clib-title"><?php esc_html_e( 'Title', 'church-library' ); ?> <span class="required">*</span></label>
 				<span class="clib-lookup-row">
 					<input type="text" id="clib-title" name="title" required maxlength="255" value="<?php echo esc_attr( $clib_f( 'title' ) ); ?>">
 					<button type="button" class="button" id="clib-lookup-title" data-type="title"><?php esc_html_e( 'Look up', 'church-library' ); ?></button>
 				</span>
+				<span class="description clib-lookup-hint" id="clib-lookup-hint" aria-live="polite"></span>
 			</p>
 			<div id="clib-lookup-results" class="clib-lookup-results" aria-live="polite" hidden></div>
-
-			<p class="clib-field">
-				<label for="clib-media"><?php esc_html_e( 'Media Type', 'church-library' ); ?> <span class="required">*</span><?php echo $clib_lov_link( 'media_type' ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in builder. ?></label>
-				<select id="clib-media" name="media_type_id" required><?php echo CLIB_Form::lov_options( 'media_type', $clib_f( 'media_type_id' ), __( 'Choose...', 'church-library' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?></select>
-				<?php if ( $clib_item ) : ?>
-					<span class="description"><?php esc_html_e( 'Changing the media type gives the item a new Item ID with that media type\'s prefix when you save. Reprint its label afterwards.', 'church-library' ); ?></span>
-				<?php endif; ?>
-			</p>
 
 			<div class="clib-music-only">
 				<p class="clib-field">
