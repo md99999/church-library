@@ -127,6 +127,7 @@ Anyone with a website account can open **Library - My Loans** to see the items c
 3. **Look it up.** Type the title and press **Look up**, or type the ISBN (or scan the barcode) and press the button beside it (**Look up ISBN** for books, **Look up barcode** for CDs).
    - The results first show anything **already in your catalog**, so you don't add it twice.
    - Then come matches from the online sources that suit the media type: Open Library and Google Books for books, Wikidata for DVDs and VHS, Hymnary.org and IMSLP (and the Library of Congress, if switched on) for sheet music and scores, MusicBrainz and Discogs for music CDs (whichever your administrator switched on). Media types with no online source, such as Theatre Props and Posters, only check your catalog, and the button says **Check catalog**.
+   - For music, a **Search J.W. Pepper** link appears under the Title box. It opens J.W. Pepper's catalog in a new tab with your title, which is the best place to find modern octavos. Copy the composer, arranger, voicing and publisher into the form yourself; your form stays open in the first tab.
    - Press **Use this** on the right result to fill in title, author, publisher, ISBN, description and cover picture. Check what it filled in before saving.
 4. If nothing matches, type the details yourself. Only the **title** and **media type** are required.
 5. Fill in where it will live: **church**, **building**, **room** and **Location ID**. Each list only offers buildings in the chosen church and rooms in the chosen building.

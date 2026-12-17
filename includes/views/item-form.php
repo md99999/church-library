@@ -62,6 +62,11 @@ $clib_lov_link = function ( $list ) {
 					<button type="button" class="button" id="clib-lookup-title" data-type="title"><?php esc_html_e( 'Look up', 'church-library' ); ?></button>
 				</span>
 				<span class="description clib-lookup-hint" id="clib-lookup-hint" aria-live="polite"></span>
+				<?php // Music only: opens J.W. Pepper's public search in a new tab. The plugin never fetches or reads that page. ?>
+				<span class="clib-web-search" id="clib-web-search" hidden>
+					<a class="button button-small" id="clib-search-pepper" href="<?php echo esc_url( CLIB_Lookup::PEPPER_SEARCH ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Search J.W. Pepper', 'church-library' ); ?> <span class="screen-reader-text"><?php esc_html_e( '(opens in a new tab)', 'church-library' ); ?></span>&#8599;</a>
+					<span class="description"><?php esc_html_e( 'Opens their catalog with this title. Copy what you need into this form.', 'church-library' ); ?></span>
+				</span>
 			</p>
 			<div id="clib-lookup-results" class="clib-lookup-results" aria-live="polite" hidden></div>
 
