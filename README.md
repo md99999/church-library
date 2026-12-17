@@ -80,7 +80,7 @@ There is no build step: no compiler, bundler or dependencies. The plugin is the 
 From a clone of the repository:
 
 ```bash
-git archive --format=zip --prefix=church-library/ -o ../church-library-1.5.3.zip HEAD
+git archive --format=zip --prefix=church-library/ -o ../church-library-1.5.4.zip HEAD
 ```
 
 (Change the version number to match the `Version:` line in `church-library.php`.) This packs the last commit, not uncommitted edits, and `.gitattributes` keeps development-only files (`.gitattributes`, `.gitignore`, `.github/`, `tools/`) out of the zip. It works the same in Git Bash, PowerShell or a Linux/macOS terminal.
@@ -265,6 +265,12 @@ USER.md                   User guide (also shown under Library > User Guide)
 ```
 
 ## Changelog
+
+### 1.5.4
+- **Automated checks**: every push and pull request now runs the PHP tests in `tools/tests/` and the official WordPress Plugin Check on the built zip (GitHub Actions, read-only token, actions pinned to commit SHAs). See *Automated checks* under *Building the install zip*.
+- CSV import no longer calls `seems_utf8()`, deprecated in WordPress 6.9; it uses `wp_is_valid_utf8()`, with `mb_check_encoding()` on older versions.
+- New `readme.txt` with the standard WordPress headers (Requires, Tested up to, Stable tag, License). It is part of the release file list checked by the installation health check, and web requests for it are denied like the other text files.
+- Code tidy-ups from Plugin Check (no behaviour change): table names held in variables inside `prepare()`, the catalog sort menu echoed from an escaped variable, and a translators comment.
 
 ### 1.5.3
 - **Bulk edit: Media Type.** The Catalog's bulk edit can now change the Media Type of ticked or filtered items, alone or together with Church, Building and Room.
