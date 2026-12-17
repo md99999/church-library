@@ -5,6 +5,12 @@
  * @package ChurchLibrary
  */
 
+// The library keeps its data in its own tables (CLIB_DB::table()), so it uses
+// $wpdb directly; there is no WordPress API for custom tables. Every query is
+// prepared or built from fixed SQL. Object caching is left off on purpose:
+// loans, stock and Item IDs must always be read fresh.
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -78,8 +84,8 @@ class CLIB_Audit {
 		global $wpdb;
 		$t      = CLIB_DB::table( 'audit' );
 		$offset = max( 0, ( $page - 1 ) * $per_page );
-		$rows   = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t ORDER BY id DESC LIMIT %d OFFSET %d", $per_page, $offset ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$total  = (int) $wpdb->get_var( "SELECT COUNT(*) FROM $t" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$rows   = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t ORDER BY id DESC LIMIT %d OFFSET %d", $per_page, $offset ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
+		$total  = (int) $wpdb->get_var( "SELECT COUNT(*) FROM $t" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		return array( $rows, $total );
 	}
 }

@@ -10,6 +10,12 @@
  * @package ChurchLibrary
  */
 
+// The library keeps its data in its own tables (CLIB_DB::table()), so it uses
+// $wpdb directly; there is no WordPress API for custom tables. Every query is
+// prepared or built from fixed SQL. Object caching is left off on purpose:
+// loans, stock and Item IDs must always be read fresh.
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -45,7 +51,7 @@ class CLIB_Tools {
 		global $wpdb;
 		$items = CLIB_DB::table( 'items' );
 		$lov   = CLIB_DB::table( 'lov' );
-		$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT i.id, i.item_code, i.title, i.media_type_id, i.is_archived, mt.label AS media_label FROM $items i LEFT JOIN $lov mt ON mt.id = i.media_type_id ORDER BY i.item_code LIMIT %d", self::MAX_SCAN ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT i.id, i.item_code, i.title, i.media_type_id, i.is_archived, mt.label AS media_label FROM $items i LEFT JOIN $lov mt ON mt.id = i.media_type_id ORDER BY i.item_code LIMIT %d", self::MAX_SCAN ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		$out   = array();
 		$want  = array();
 		foreach ( (array) $rows as $r ) {
@@ -84,7 +90,7 @@ class CLIB_Tools {
 
 		// Items per media type, and how many carry the wrong prefix.
 		$counts = array();
-		$rows   = $wpdb->get_results( $wpdb->prepare( "SELECT media_type_id, item_code FROM $items LIMIT %d", self::MAX_SCAN ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$rows   = $wpdb->get_results( $wpdb->prepare( "SELECT media_type_id, item_code FROM $items LIMIT %d", self::MAX_SCAN ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		foreach ( (array) $rows as $r ) {
 			$mid = (int) $r->media_type_id;
 			if ( ! isset( $counts[ $mid ] ) ) {
@@ -192,7 +198,7 @@ class CLIB_Tools {
 		CLIB_Items::$recoded = array();
 		$wpdb->query( 'START TRANSACTION' );
 		// Lock the rows so nobody edits them while their IDs change.
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, item_code, media_type_id FROM $items WHERE id IN (" . CLIB_Util::in_placeholders( $ids ) . ') ORDER BY id FOR UPDATE', $ids ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- %d list from in_placeholders().
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, item_code, media_type_id FROM $items WHERE id IN (" . CLIB_Util::in_placeholders( $ids ) . ') ORDER BY id FOR UPDATE', $ids ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, PluginCheck.Security.DirectDB.UnescapedDBParameter -- %d list from in_placeholders().
 		foreach ( (array) $rows as $r ) {
 			if ( CLIB_Items::code_matches( $r->item_code, $r->media_type_id ) ) {
 				++$skipped; // Already fixed (for example by someone else in the meantime).
@@ -259,7 +265,7 @@ class CLIB_Tools {
 			$vals[] = (int) $media_type;
 		}
 		$vals[] = self::MAX_SCAN;
-		$rows   = $wpdb->get_results( $wpdb->prepare( "SELECT i.id, i.item_code, i.title, i.creator, i.publisher, i.identifier, i.barcode, i.copies, i.room, i.location_code, i.media_type_id, i.storage_status, mt.label AS media_label, ch.label AS church_label FROM $items i LEFT JOIN $lov mt ON mt.id = i.media_type_id LEFT JOIN $lov ch ON ch.id = i.church_id WHERE $where ORDER BY i.id LIMIT %d", $vals ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared
+		$rows   = $wpdb->get_results( $wpdb->prepare( "SELECT i.id, i.item_code, i.title, i.creator, i.publisher, i.identifier, i.barcode, i.copies, i.room, i.location_code, i.media_type_id, i.storage_status, mt.label AS media_label, ch.label AS church_label FROM $items i LEFT JOIN $lov mt ON mt.id = i.media_type_id LEFT JOIN $lov ch ON ch.id = i.church_id WHERE $where ORDER BY i.id LIMIT %d", $vals ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 
 		// Bucket by media type + title key: exact duplicates share a bucket.
 		$buckets = array();
@@ -385,7 +391,7 @@ class CLIB_Tools {
 		};
 
 		$wpdb->query( 'START TRANSACTION' );
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $items WHERE id IN (" . CLIB_Util::in_placeholders( $all ) . ') FOR UPDATE', $all ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- %d list from in_placeholders().
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $items WHERE id IN (" . CLIB_Util::in_placeholders( $all ) . ') FOR UPDATE', $all ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, PluginCheck.Security.DirectDB.UnescapedDBParameter -- %d list from in_placeholders().
 		$byid = array();
 		foreach ( (array) $rows as $r ) {
 			$byid[ (int) $r->id ] = $r;
@@ -460,10 +466,10 @@ class CLIB_Tools {
 
 		// Loan history (and any copies currently out) now belong to the kept record.
 		$in = CLIB_Util::in_placeholders( $ids );
-		if ( false === $wpdb->query( $wpdb->prepare( "UPDATE $loans SET item_id = %d WHERE item_id IN ($in)", array_merge( array( $keep_id ), $ids ) ) ) ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared
+		if ( false === $wpdb->query( $wpdb->prepare( "UPDATE $loans SET item_id = %d WHERE item_id IN ($in)", array_merge( array( $keep_id ), $ids ) ) ) ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 			return $fail( __( 'Loan history could not be moved.', 'church-library' ) );
 		}
-		$deleted = $wpdb->query( $wpdb->prepare( "DELETE FROM $items WHERE id IN ($in)", $ids ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- %d list from in_placeholders().
+		$deleted = $wpdb->query( $wpdb->prepare( "DELETE FROM $items WHERE id IN ($in)", $ids ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, PluginCheck.Security.DirectDB.UnescapedDBParameter -- %d list from in_placeholders().
 		if ( count( $ids ) !== (int) $deleted ) {
 			return $fail( __( 'The merged records could not be removed.', 'church-library' ) );
 		}

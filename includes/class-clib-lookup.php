@@ -16,6 +16,12 @@
  * @package ChurchLibrary
  */
 
+// The library keeps its data in its own tables (CLIB_DB::table()), so it uses
+// $wpdb directly; there is no WordPress API for custom tables. Every query is
+// prepared or built from fixed SQL. Object caching is left off on purpose:
+// loans, stock and Item IDs must always be read fresh.
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -371,9 +377,9 @@ class CLIB_Lookup {
 		global $wpdb;
 		$t = CLIB_DB::table( 'items' );
 		if ( 'isbn' === $type ) {
-			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, item_code, title FROM $t WHERE is_archived = 0 AND REPLACE(identifier, '-', '') = %s LIMIT 5", $query ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, item_code, title FROM $t WHERE is_archived = 0 AND REPLACE(identifier, '-', '') = %s LIMIT 5", $query ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		} else {
-			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, item_code, title FROM $t WHERE is_archived = 0 AND title LIKE %s ORDER BY title LIMIT 5", '%' . $wpdb->esc_like( $query ) . '%' ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, item_code, title FROM $t WHERE is_archived = 0 AND title LIKE %s ORDER BY title LIMIT 5", '%' . $wpdb->esc_like( $query ) . '%' ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		}
 		$out = array();
 		foreach ( $rows as $r ) {

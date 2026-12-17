@@ -7,6 +7,12 @@
  * @package ChurchLibrary
  */
 
+// The library keeps its data in its own tables (CLIB_DB::table()), so it uses
+// $wpdb directly; there is no WordPress API for custom tables. Every query is
+// prepared or built from fixed SQL. Object caching is left off on purpose:
+// loans, stock and Item IDs must always be read fresh.
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -128,7 +134,7 @@ class CLIB_Reports {
 		);
 		foreach ( $groups as $col => $title ) {
 			// $col is from the fixed array above.
-			$rows = $wpdb->get_results( "SELECT COALESCE(l.label, '(none)') AS label, COUNT(*) AS items, SUM(i.copies) AS copies FROM $items i LEFT JOIN $lov l ON l.id = i.$col WHERE i.is_archived = 0 GROUP BY l.label ORDER BY items DESC", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$rows = $wpdb->get_results( "SELECT COALESCE(l.label, '(none)') AS label, COUNT(*) AS items, SUM(i.copies) AS copies FROM $items i LEFT JOIN $lov l ON l.id = i.$col WHERE i.is_archived = 0 GROUP BY l.label ORDER BY items DESC", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 			$sections[] = array(
 				'title'   => $title,
 				'columns' => $cols,
@@ -140,7 +146,7 @@ class CLIB_Reports {
 			'storage_status' => array( __( 'By Status', 'church-library' ), CLIB_Util::status_labels() ),
 			'item_condition' => array( __( 'By Condition', 'church-library' ), CLIB_Util::condition_labels() ),
 		) as $col => $def ) {
-			$rows = $wpdb->get_results( "SELECT $col AS label, COUNT(*) AS items, SUM(copies) AS copies FROM $items WHERE is_archived = 0 GROUP BY $col ORDER BY items DESC", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$rows = $wpdb->get_results( "SELECT $col AS label, COUNT(*) AS items, SUM(copies) AS copies FROM $items WHERE is_archived = 0 GROUP BY $col ORDER BY items DESC", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 			foreach ( $rows as &$r ) {
 				$r['label'] = '' === $r['label'] ? __( '(none)', 'church-library' ) : CLIB_Util::label( $def[1], $r['label'] );
 			}
@@ -152,7 +158,7 @@ class CLIB_Reports {
 			);
 		}
 
-		$value      = $wpdb->get_row( "SELECT COUNT(*) AS items, SUM(copies) AS copies, SUM(cost * copies) AS value FROM $items WHERE is_archived = 0", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$value      = $wpdb->get_row( "SELECT COUNT(*) AS items, SUM(copies) AS copies, SUM(cost * copies) AS value FROM $items WHERE is_archived = 0", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		$sections[] = array(
 			'title'   => __( 'Totals', 'church-library' ),
 			'columns' => array(
@@ -229,7 +235,7 @@ class CLIB_Reports {
 		global $wpdb;
 		$l    = CLIB_DB::table( 'loans' );
 		$i    = CLIB_DB::table( 'items' );
-		$res  = $wpdb->get_results(
+		$res  = $wpdb->get_results( // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter
 			$wpdb->prepare(
 				"SELECT l.*, i.item_code, i.title FROM $l l JOIN $i i ON i.id = l.item_id WHERE l.checked_out_at >= %s AND l.checked_out_at < %s ORDER BY l.checked_out_at DESC LIMIT 5000", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				$args['from'] . ' 00:00:00',
@@ -346,7 +352,7 @@ class CLIB_Reports {
 	private static function query( $sql, array $vals ) {
 		global $wpdb;
 		$prepared = $vals ? $wpdb->prepare( $sql, $vals ) : $sql; // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-		$rows     = $wpdb->get_results( $prepared ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$rows     = $wpdb->get_results( $prepared ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		if ( $wpdb->last_error ) {
 			CLIB_Audit::log( 'report_error', 'report', 0, CLIB_Util::cap( $wpdb->last_error, 200 ) );
 			return null;

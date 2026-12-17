@@ -8,6 +8,12 @@
  * @package ChurchLibrary
  */
 
+// The library keeps its data in its own tables (CLIB_DB::table()), so it uses
+// $wpdb directly; there is no WordPress API for custom tables. Every query is
+// prepared or built from fixed SQL. Object caching is left off on purpose:
+// loans, stock and Item IDs must always be read fresh.
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -58,7 +64,7 @@ class CLIB_Privacy {
 		$l    = CLIB_DB::table( 'loans' );
 		$i    = CLIB_DB::table( 'items' );
 		$off  = null === $offset ? max( 0, ( (int) $page - 1 ) * self::PER_PAGE ) : max( 0, (int) $offset );
-		return $wpdb->get_results( $wpdb->prepare( "SELECT l.*, i.item_code, i.title FROM $l l LEFT JOIN $i i ON i.id = l.item_id WHERE l.borrower_email = %s OR ( %d > 0 AND l.borrower_user_id = %d ) ORDER BY l.id LIMIT %d OFFSET %d", $email, $user ? (int) $user->ID : 0, $user ? (int) $user->ID : 0, self::PER_PAGE, $off ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return $wpdb->get_results( $wpdb->prepare( "SELECT l.*, i.item_code, i.title FROM $l l LEFT JOIN $i i ON i.id = l.item_id WHERE l.borrower_email = %s OR ( %d > 0 AND l.borrower_user_id = %d ) ORDER BY l.id LIMIT %d OFFSET %d", $email, $user ? (int) $user->ID : 0, $user ? (int) $user->ID : 0, self::PER_PAGE, $off ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 	}
 
 	public static function export( $email, $page = 1 ) {
@@ -103,7 +109,7 @@ class CLIB_Privacy {
 			return;
 		}
 		$t    = CLIB_DB::table( 'audit' );
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, action, details FROM $t WHERE object_type = 'item' AND object_id = %d AND action IN ( 'checkout', 'checkin' )", $item_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- fixed table name.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, action, details FROM $t WHERE object_type = 'item' AND object_id = %d AND action IN ( 'checkout', 'checkin' )", $item_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- fixed table name.
 		foreach ( (array) $rows as $row ) {
 			$details = (string) $row->details;
 			if ( 'checkout' === $row->action ) {

@@ -331,8 +331,9 @@ class CLIB_Guard {
 		if ( null !== self::$search_state ) {
 			return self::$search_state;
 		}
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- public read-only search.
-		$raw = isset( $_GET['clib_q'] ) ? $_GET['clib_q'] : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- only measured and pattern-matched here; sanitised by CLIB_Util::search_term() before use.
+		// Public read-only search, so no nonce. The raw value is only measured and
+		// pattern-matched here; CLIB_Util::search_term() sanitises it before use.
+		$raw = isset( $_GET['clib_q'] ) ? $_GET['clib_q'] : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput
 
 		if ( ! is_string( $raw ) ) {
 			// clib_q[]=... : no browser sends this. Ignored by the search; logged as a probe.

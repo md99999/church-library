@@ -132,7 +132,7 @@ Anyone with a website account can open **Library - My Loans** to see the items c
 4. If nothing matches, type the details yourself. Only the **title** and **media type** are required.
 5. Fill in where it will live: **church**, **building**, **room** and **Location ID**. Each list only offers buildings in the chosen church and rooms in the chosen building.
 6. Enter the **number of copies** and the **condition**.
-7. Optionally upload a **photo**: JPG, PNG, GIF or WebP, up to 5 MB. The picture is cleaned when it is saved, which also removes any location (GPS) data from phone photos.
+7. Optionally add a **photo**: JPG, PNG, GIF or WebP, up to 5 MB. If your account can use the WordPress Media Library (administrators, editors and authors), press **Choose from Media Library** to pick an image already there or upload one through it. Otherwise, or if you prefer, upload a file directly: the picture is cleaned when it is saved, which also removes any location (GPS) data from phone photos, and it is added to the Media Library.
 8. Press **Add Item**. The **Item ID** is created for you. Write it on the item's label.
 
 Entering a pile of items? Press **Add and start another** to save and get a fresh form straight away.

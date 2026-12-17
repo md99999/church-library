@@ -274,16 +274,21 @@ class CLIB_Util {
 		return self::csv_is_formula( $value ) ? "'" . $value : $value;
 	}
 
-	/** Read a POST field. */
+	/**
+	 * Read a POST field, raw. Callers verify the nonce first and pass the value
+	 * through int(), enum(), text(), token() or a validator, which unslash and
+	 * sanitize it; unslashing here as well would strip real backslashes.
+	 */
 	public static function post( $key, $default = '' ) {
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- callers verify nonces first.
-		return isset( $_POST[ $key ] ) ? $_POST[ $key ] : $default; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		return isset( $_POST[ $key ] ) ? $_POST[ $key ] : $default; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 	}
 
-	/** Read a GET field. */
+	/**
+	 * Read a GET field, raw. GET is only used for read-only views and filters;
+	 * callers sanitize as for post().
+	 */
 	public static function get( $key, $default = '' ) {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		return isset( $_GET[ $key ] ) ? $_GET[ $key ] : $default; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		return isset( $_GET[ $key ] ) ? $_GET[ $key ] : $default; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
 	}
 
 	/** Prepared IN() placeholder list for integers. */

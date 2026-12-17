@@ -89,6 +89,9 @@ class CLIB_Admin {
 			return;
 		}
 		wp_enqueue_style( 'clib-admin', CLIB_URL . 'assets/admin.css', array(), CLIB_VERSION );
+		if ( 'clib-item' === $page && CLIB_Items::can_use_media_library() ) {
+			wp_enqueue_media(); // WordPress's own Media Library picker.
+		}
 		wp_enqueue_script( 'clib-admin', CLIB_URL . 'assets/admin.js', array(), CLIB_VERSION, true );
 		wp_localize_script(
 			'clib-admin',
@@ -110,6 +113,10 @@ class CLIB_Admin {
 					'inCatalog'     => __( 'Already in your catalog:', 'church-library' ),
 					'error'         => __( 'Lookup failed.', 'church-library' ),
 					'coverChosen'   => __( 'Cover image will be imported when you save.', 'church-library' ),
+					'mediaTitle'    => __( 'Choose an item image', 'church-library' ),
+					'mediaButton'   => __( 'Use this image', 'church-library' ),
+					'mediaChosen'   => __( 'This Media Library image will be used when you save.', 'church-library' ),
+					'mediaBadType'  => __( 'Choose a JPG, PNG, GIF or WebP image.', 'church-library' ),
 					'lookTitle'     => __( 'Look up', 'church-library' ),
 					'lookIsbn'      => __( 'Look up ISBN', 'church-library' ),
 					'lookBarcode'   => __( 'Look up barcode', 'church-library' ),
