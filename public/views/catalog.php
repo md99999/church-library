@@ -263,7 +263,7 @@ if ( $clib_pages > 1 ) {
 	<select name="clib_status" aria-label="<?php esc_attr_e( 'Status', 'church-library' ); ?>"><?php echo CLIB_Form::map_options( $clib_statuses, $clib_args['status'], __( 'Any status', 'church-library' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?></select>
 	<select name="clib_sort" aria-label="<?php esc_attr_e( 'Sort by', 'church-library' ); ?>">
 		<?php
-		echo CLIB_Form::map_options( // phpcs:ignore WordPress.Security.EscapeOutput
+		$clib_sort_options = CLIB_Form::map_options(
 			array(
 				'title'      => __( 'Sort: Title', 'church-library' ),
 				'creator'    => __( 'Sort: Author', 'church-library' ),
@@ -272,6 +272,7 @@ if ( $clib_pages > 1 ) {
 			),
 			$clib_args['orderby']
 		);
+		echo $clib_sort_options; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- map_options() escapes every label and value.
 		?>
 	</select>
 	<button type="submit" class="clib-btn"><?php esc_html_e( 'Search', 'church-library' ); ?></button>

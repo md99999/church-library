@@ -157,6 +157,7 @@ class CLIB_Tools {
 					'active' => 0,
 					'items'  => $c[0],
 					'wrong'  => $c[1],
+					/* translators: %d: number of items. */
 					'issues' => array( sprintf( _n( '%d item points to a media type that no longer exists.', '%d items point to a media type that no longer exists.', $c[0], 'church-library' ), $c[0] ) ),
 				);
 				++$problems;

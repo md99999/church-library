@@ -106,6 +106,8 @@ Every push to `main` and every pull request runs `.github/workflows/ci.yml`:
 - **PHP tests**: each `tools/tests/*-test.php`, with plain PHP. Run one locally with `php tools/tests/<name>-test.php`.
 - **Plugin Check**: builds the zip with `php tools/build-zip.php`, unpacks it and runs the official [WordPress Plugin Check](https://wordpress.org/plugins/plugin-check/) on exactly what ships. The built zip is attached to the run for 7 days.
 
+Plugin Check errors fail the run; warnings appear as annotations on the pull request. The one ignored code is `hidden_files`, because the per-folder `.htaccess` files are a deliberate defence and the plugin is not published on WordPress.org. `readme.txt` holds the headers Plugin Check and WordPress read: keep its `Stable tag` equal to the `Version:` in `church-library.php`.
+
 The workflow has a read-only token and pins every action to a commit SHA.
 
 ### If someone already installed a raw download

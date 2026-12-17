@@ -106,9 +106,26 @@ class CLIB_Import {
 		return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $t WHERE list_type = 'building' AND label = %s ORDER BY (parent_id = %d) DESC, parent_id IS NULL DESC LIMIT 1", $label, (int) $church_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
+	/**
+	 * Whether a string is valid UTF-8. wp_is_valid_utf8() replaced seems_utf8()
+	 * in WordPress 6.9; mb_check_encoding() covers older versions.
+	 *
+	 * @param string $s String.
+	 * @return bool
+	 */
+	private static function is_utf8( $s ) {
+		if ( function_exists( 'wp_is_valid_utf8' ) ) {
+			return wp_is_valid_utf8( $s );
+		}
+		if ( function_exists( 'mb_check_encoding' ) ) {
+			return mb_check_encoding( $s, 'UTF-8' );
+		}
+		return 1 === preg_match( '//u', $s );
+	}
+
 	private static function to_utf8( $s ) {
 		$s = (string) $s;
-		if ( '' === $s || seems_utf8( $s ) ) {
+		if ( '' === $s || self::is_utf8( $s ) ) {
 			return $s;
 		}
 		return function_exists( 'mb_convert_encoding' ) ? mb_convert_encoding( $s, 'UTF-8', 'Windows-1252' ) : wp_check_invalid_utf8( $s, true );
@@ -240,7 +257,8 @@ class CLIB_Import {
 		if ( ! empty( $defaults['update_existing'] ) && ! empty( $raw['item_code'] ) ) {
 			$code = CLIB_Util::token( trim( $raw['item_code'] ), 32 );
 			if ( '' !== $code ) {
-				$existing = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . CLIB_DB::table( 'items' ) . ' WHERE item_code = %s', $code ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$items    = CLIB_DB::table( 'items' );
+				$existing = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $items WHERE item_code = %s", $code ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $items is a fixed table name.
 			}
 		}
 

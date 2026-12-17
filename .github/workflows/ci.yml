@@ -104,3 +104,9 @@ jobs:
         uses: WordPress/plugin-check-action@10857da14b6c2246d15402b3e69f777edcf8c12e # v1.1.9
         with:
           build-dir: ${{ env.PLUGIN_BUILD_DIR }}
+          # The per-folder .htaccess files are a deliberate defence (deny direct
+          # requests on Apache). Plugin Check reports every hidden file as an
+          # error because WordPress.org does not host them; this plugin is not
+          # distributed there, so only that code is ignored. Every other check
+          # still runs, and warnings are shown as annotations on the PR.
+          ignore-codes: hidden_files

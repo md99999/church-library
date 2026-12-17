@@ -1,0 +1,37 @@
+=== Church Library ===
+Tags: library, catalog, church, lending, inventory
+Requires at least: 6.0
+Tested up to: 7.2
+Requires PHP: 7.4
+Stable tag: 1.5.3
+License: GPL-3.0-or-later
+License URI: https://www.gnu.org/licenses/gpl-3.0.html
+
+A library shared by several churches: catalog, check out and check in, shelf locations, reports, CSV import and role-based permissions.
+
+== Description ==
+
+Church Library runs a lending library shared by several churches: books, music, DVDs, theatre props and anything else you lend out.
+
+* Catalog with media types, churches, buildings, rooms and shelf locations.
+* Check out and check in at the desk or on the website, with due dates and loan history.
+* Reports, including an inventory checklist and a missing-data audit, with CSV export.
+* CSV import of an existing spreadsheet.
+* Role-based permissions and a Church Librarian role.
+* Hardened against common attacks: prepared SQL, escaped output, nonces, bot protection and an audit log.
+
+The full documentation is in README.md and the User Guide (USER.md, also under Library > User Guide in the dashboard).
+
+== Installation ==
+
+1. In WordPress go to Plugins > Add New > Upload Plugin and upload church-library-<version>.zip.
+2. Activate Church Library.
+3. Go to Library > List of Values and add your churches and buildings.
+4. Go to Library > Settings to choose whether the catalog is public and to adjust role permissions.
+
+== Changelog ==
+
+= 1.5.3 =
+* Bulk edit can change the Media Type of items.
+
+The full changelog is in README.md.

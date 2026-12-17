@@ -50,7 +50,7 @@ class CLIB_Health {
 	 * adding it here.
 	 */
 	const MANIFEST = array(
-		'.htaccess', 'LICENSE', 'README.md', 'SECURITY.md', 'USER.md', 'admin/', 'admin/.htaccess',
+		'.htaccess', 'LICENSE', 'README.md', 'SECURITY.md', 'USER.md', 'readme.txt', 'admin/', 'admin/.htaccess',
 		'admin/class-clib-admin.php', 'admin/index.php', 'admin/views/', 'admin/views/.htaccess',
 		'admin/views/audit.php', 'admin/views/bulk-confirm.php', 'admin/views/catalog.php',
 		'admin/views/circulation.php', 'admin/views/guide.php', 'admin/views/import.php', 'admin/views/index.php',

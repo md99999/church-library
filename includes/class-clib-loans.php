@@ -165,9 +165,10 @@ class CLIB_Loans {
 			return new WP_Error( 'clib_loan', __( 'That loan is not open.', 'church-library' ) );
 		}
 		$condition = CLIB_Util::enum( isset( $raw['return_condition'] ) ? $raw['return_condition'] : '', array_map( 'strval', array_keys( CLIB_Util::condition_labels() ) ), '' );
+		$loans     = CLIB_DB::table( 'loans' );
 		$updated   = $wpdb->query(
 			$wpdb->prepare(
-				'UPDATE ' . CLIB_DB::table( 'loans' ) . ' SET returned_at = %s, returned_to = %d, return_condition = %s, return_notes = %s WHERE id = %d AND returned_at IS NULL', // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				"UPDATE $loans SET returned_at = %s, returned_to = %d, return_condition = %s, return_notes = %s WHERE id = %d AND returned_at IS NULL", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $loans is a fixed table name.
 				CLIB_Util::now(),
 				get_current_user_id(),
 				$condition,
