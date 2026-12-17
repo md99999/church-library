@@ -30,7 +30,7 @@ class CLIB_Lookup_MusicBrainz implements CLIB_Lookup_Provider {
 	}
 
 	public function kind() {
-		return 'music';
+		return 'recording'; // CDs and albums, not printed music.
 	}
 
 	public function allowed_hosts() {
@@ -143,7 +143,7 @@ class CLIB_Lookup_Discogs implements CLIB_Lookup_Provider {
 	}
 
 	public function kind() {
-		return 'music';
+		return 'recording'; // CDs and albums, not printed music.
 	}
 
 	public function allowed_hosts() {

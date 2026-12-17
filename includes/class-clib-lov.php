@@ -104,12 +104,13 @@ class CLIB_LOV {
 	 */
 	public static function lookup_kinds() {
 		return array(
-			''      => __( 'Automatic', 'church-library' ),
-			'book'  => __( 'Book sources', 'church-library' ),
-			'video' => __( 'Movie / video sources', 'church-library' ),
-			'music' => __( 'Music sources', 'church-library' ),
-			'all'   => __( 'All sources', 'church-library' ),
-			'none'  => __( 'No online lookup', 'church-library' ),
+			''          => __( 'Automatic', 'church-library' ),
+			'book'      => __( 'Book sources', 'church-library' ),
+			'video'     => __( 'Movie / video sources', 'church-library' ),
+			'music'     => __( 'Sheet music / score sources', 'church-library' ),
+			'recording' => __( 'CD / recording sources', 'church-library' ),
+			'all'       => __( 'All sources', 'church-library' ),
+			'none'      => __( 'No online lookup', 'church-library' ),
 		);
 	}
 

@@ -68,10 +68,10 @@ class CLIB_Lookup {
 		return $out;
 	}
 
-	/** Provider kind: 'book' (default), 'music' or 'video'. */
+	/** Provider kind: 'book' (default), 'music' (sheet music and scores), 'recording' (CDs, albums) or 'video'. */
 	public static function kind( $p ) {
 		$k = method_exists( $p, 'kind' ) ? (string) $p->kind() : 'book';
-		return in_array( $k, array( 'music', 'video' ), true ) ? $k : 'book';
+		return in_array( $k, array( 'music', 'recording', 'video' ), true ) ? $k : 'book';
 	}
 
 	/** Can a provider search by this lookup type ('title' or 'isbn')? Providers may declare supports(); default yes. */
@@ -80,7 +80,8 @@ class CLIB_Lookup {
 	}
 
 	/**
-	 * Which sources suit a media type: 'book', 'video', 'music', 'all' (every
+	 * Which sources suit a media type: 'book', 'video', 'music' (sheet music
+	 * and scores), 'recording' (CDs, albums), 'all' (every
 	 * source), 'none' (no online lookup; the catalog is still checked) or ''
 	 * when the type is unknown. Decided on the server from the stored list
 	 * entry, never from the browser.
@@ -110,6 +111,9 @@ class CLIB_Lookup {
 		if ( preg_match( '/(DVD|VHS|BLU-?RAY|VIDEO|MOVIE|FILM)/i', $text ) ) {
 			return 'video';
 		}
+		if ( preg_match( '/(\bCD\b|\bCDS\b|ALBUM|RECORDING|VINYL|\bLP\b)/i', $text ) ) {
+			return 'recording'; // Audio CDs, not CDROM software.
+		}
 		if ( preg_match( '/(BOOK|MAG|BIBLE|HYMNAL|NOVEL|PERIODICAL)/i', $text ) ) {
 			return 'book';
 		}
@@ -122,10 +126,11 @@ class CLIB_Lookup {
 	/** Plain label of a lookup kind, for List of Values. */
 	public static function kind_label( $kind ) {
 		$labels = array(
-			'book'  => __( 'Automatic: book sources', 'church-library' ),
-			'video' => __( 'Automatic: movie / video sources', 'church-library' ),
-			'music' => __( 'Automatic: music sources', 'church-library' ),
-			'none'  => __( 'Automatic: no online lookup', 'church-library' ),
+			'book'      => __( 'Automatic: book sources', 'church-library' ),
+			'video'     => __( 'Automatic: movie / video sources', 'church-library' ),
+			'music'     => __( 'Automatic: sheet music / score sources', 'church-library' ),
+			'recording' => __( 'Automatic: CD / recording sources', 'church-library' ),
+			'none'      => __( 'Automatic: no online lookup', 'church-library' ),
 		);
 		return isset( $labels[ $kind ] ) ? $labels[ $kind ] : __( 'Automatic: all sources', 'church-library' );
 	}
@@ -150,7 +155,7 @@ class CLIB_Lookup {
 	 */
 	public static function sources_for_form() {
 		$out = array();
-		foreach ( array( 'book', 'video', 'music', 'all', 'none' ) as $kind ) {
+		foreach ( array( 'book', 'video', 'music', 'recording', 'all', 'none' ) as $kind ) {
 			$out[ $kind ] = array(
 				'title' => array(),
 				'isbn'  => array(),
@@ -213,13 +218,13 @@ class CLIB_Lookup {
 		$kind = self::media_kind( $media_id );
 		if ( 'isbn' === $type ) {
 			$query = strtoupper( preg_replace( '/[^0-9Xx]/', '', $query ) );
-			$lens  = 'book' === $kind ? array( 10, 13 ) : ( in_array( $kind, array( 'music', 'video' ), true ) ? array( 12, 13 ) : array( 10, 12, 13 ) );
+			$lens  = 'book' === $kind ? array( 10, 13 ) : ( in_array( $kind, array( 'music', 'recording', 'video' ), true ) ? array( 12, 13 ) : array( 10, 12, 13 ) );
 			// Digits only, except an ISBN-10 check digit may be X.
 			$well_formed = 10 === strlen( $query ) ? (bool) preg_match( '/^[0-9]{9}[0-9X]$/', $query ) : ctype_digit( $query );
 			if ( ! in_array( strlen( $query ), $lens, true ) || ! $well_formed ) {
 				if ( 'book' === $kind ) {
 					$msg = __( 'Enter a 10 or 13 digit ISBN.', 'church-library' );
-				} elseif ( 'music' === $kind || 'video' === $kind ) {
+				} elseif ( in_array( $kind, array( 'music', 'recording', 'video' ), true ) ) {
 					$msg = __( 'Enter the 12 or 13 digit barcode (UPC / EAN).', 'church-library' );
 				} else {
 					$msg = __( 'Enter a 10 or 13 digit ISBN, or a 12 or 13 digit barcode.', 'church-library' );
@@ -241,7 +246,13 @@ class CLIB_Lookup {
 			// the order shown in Library - Settings. Types set to "No online lookup"
 			// only check the catalog.
 			$problems = array();
-			$remote               = self::run_providers( self::providers_for_kind( $kind ), $type, $query, $problems );
+			$sources  = array();
+			foreach ( self::providers_for_kind( $kind ) as $pid => $provider ) {
+				if ( self::supports( $provider, $type ) ) { // No request to a source that cannot search this way.
+					$sources[ $pid ] = $provider;
+				}
+			}
+			$remote               = self::run_providers( $sources, $type, $query, $problems );
 			$response['problems'] = $problems;
 			// Collate: best title (and author, when typed) match first. Ties keep source order.
 			if ( 'title' === $type ) {

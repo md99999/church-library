@@ -24,7 +24,7 @@ $clib_post  = esc_url( admin_url( 'admin-post.php' ) );
 </nav>
 
 <?php if ( 'media_type' === $clib_type ) : ?>
-	<p class="description"><?php esc_html_e( 'The ID prefix is used for new Item IDs, e.g. BOOK-000123. Tick "Music" for types that use the music sub-category and difficulty fields. "Online lookup" picks which sources the Look up buttons on the item form search for that type; Automatic decides from the Music box and the type\'s name (books, DVD / VHS / video, theatre props and posters have no online source).', 'church-library' ); ?></p>
+	<p class="description"><?php esc_html_e( 'The ID prefix is used for new Item IDs, e.g. BOOK-000123. Tick "Music" for types that use the music sub-category and difficulty fields. "Online lookup" picks which sources the Look up buttons on the item form search for that type; Automatic decides from the Music box and the type\'s name (Music box: sheet music and scores; books; DVD / VHS / video; CD / album / recording; theatre props and posters have no online source).', 'church-library' ); ?></p>
 <?php elseif ( 'room' === $clib_type ) : ?>
 	<p class="description"><?php esc_html_e( 'Link a room to its building so the item form only offers rooms in the chosen building. Renaming a room renames it on every item that uses it.', 'church-library' ); ?></p>
 <?php elseif ( 'building' === $clib_type ) : ?>

@@ -286,7 +286,7 @@
 	var li = document.getElementById('clib-lookup-isbn');
 	var hint = document.getElementById('clib-lookup-hint');
 	var sources = (cfg.lookupSources && typeof cfg.lookupSources === 'object') ? cfg.lookupSources : {};
-	var KINDS = ['book', 'video', 'music', 'all', 'none'];
+	var KINDS = ['book', 'video', 'music', 'recording', 'all', 'none'];
 
 	/* Lookup kind of the chosen media type ('' = none chosen). Only whitelisted values are used. */
 	function mediaKind() {
@@ -319,7 +319,7 @@
 				li.textContent = t.checkCatalog || 'Check catalog';
 			} else if (kind === 'book') {
 				li.textContent = t.lookIsbn || 'Look up ISBN';
-			} else if (kind === 'music' || kind === 'video') {
+			} else if (kind === 'music' || kind === 'recording' || kind === 'video') {
 				li.textContent = t.lookBarcode || 'Look up barcode';
 			} else {
 				li.textContent = t.lookCode || 'Look up ISBN / barcode';

@@ -152,12 +152,13 @@ class CLIB_Test_Provider implements CLIB_Lookup_Provider {
 $GLOBALS['clib_test_filters']['clib_lookup_providers'] = array(
 	new CLIB_Test_Provider( 'bk', 'book' ),
 	new CLIB_Test_Provider( 'vid', 'video', true ),
-	new CLIB_Test_Provider( 'mus', 'music' ),
+	new CLIB_Test_Provider( 'mus', 'music', true ), // Sheet music / scores (Hymnary, IMSLP).
+	new CLIB_Test_Provider( 'rec', 'recording' ), // CDs (MusicBrainz, Discogs).
 	new CLIB_Test_Provider( 'off', 'book' ), // Not switched on in Settings.
 );
 CLIB_Settings::$values = array(
 	'lookup_enabled'   => 1,
-	'lookup_providers' => array( 'bk', 'vid', 'mus' ),
+	'lookup_providers' => array( 'bk', 'vid', 'mus', 'rec' ),
 );
 $GLOBALS['clib_test_caps'] = array( 'clib_manage_items' );
 
@@ -178,13 +179,16 @@ $prop  = clib_mt( 5, 'PROP', 'Theatre Props' );
 $post  = clib_mt( 6, 'POSTER', 'Posters' );
 $cd    = clib_mt( 7, 'CDROM', 'CDROM' );
 $ser   = clib_mt( 8, 'SERMON', 'Sermons', 0, 'music' ); // Set by hand.
+$acd   = clib_mt( 11, 'CD', 'Music CDs' );
 $bad   = clib_mt( 9, 'BOOK2', 'Books 2', 0, 'bogus' ); // Tampered stored value.
 $GLOBALS['wpdb']->rows[10] = (object) array( 'id' => 10, 'list_type' => 'church', 'code' => '', 'label' => 'St Mark', 'is_music' => 0, 'lookup_kind' => '', 'is_active' => 1 );
 
 clib_check( 'book' === CLIB_Lookup::media_kind( 1 ), 'Books -> book sources' );
 clib_check( 'video' === CLIB_Lookup::media_kind( 2 ), 'DVD -> video sources' );
 clib_check( 'video' === CLIB_Lookup::media_kind( 3 ), 'VHS -> video sources' );
-clib_check( 'music' === CLIB_Lookup::media_kind( 4 ), 'Music box -> music sources' );
+clib_check( 'music' === CLIB_Lookup::media_kind( 4 ), 'Music box -> sheet music / score sources' );
+clib_check( 'recording' === CLIB_Lookup::media_kind( 11 ), 'Music CDs -> recording sources' );
+clib_check( 'recording' === CLIB_LOV::lookup_kind_value( 'recording' ), 'recording kind kept' );
 clib_check( 'none' === CLIB_Lookup::media_kind( 5 ), 'Theatre Props -> no online lookup' );
 clib_check( 'none' === CLIB_Lookup::media_kind( 6 ), 'Posters -> no online lookup' );
 clib_check( 'all' === CLIB_Lookup::media_kind( 7 ), 'CDROM (unknown) -> all sources' );
@@ -198,12 +202,14 @@ clib_check( '' === CLIB_Lookup::media_kind( 999 ), 'missing row' );
 clib_check( array( 'bk' ) === array_keys( CLIB_Lookup::providers_for_kind( 'book' ) ), 'book kind: only enabled book sources' );
 clib_check( array( 'vid' ) === array_keys( CLIB_Lookup::providers_for_kind( 'video' ) ), 'video kind: only video sources' );
 clib_check( array() === CLIB_Lookup::providers_for_kind( 'none' ), 'none kind: no sources' );
-clib_check( array( 'bk', 'vid', 'mus' ) === array_keys( CLIB_Lookup::providers_for_kind( 'all' ) ), 'all kind: every enabled source' );
+clib_check( array( 'bk', 'vid', 'mus', 'rec' ) === array_keys( CLIB_Lookup::providers_for_kind( 'all' ) ), 'all kind: every enabled source' );
 
 $form = CLIB_Lookup::sources_for_form();
 clib_check( array( 'Src bk' ) === $form['book']['title'] && array( 'Src bk' ) === $form['book']['isbn'], 'form: book sources by title and ISBN' );
 clib_check( array( 'Src vid' ) === $form['video']['title'] && array() === $form['video']['isbn'], 'form: video has no barcode source' );
 clib_check( array() === $form['none']['title'], 'form: none lists nothing' );
+clib_check( array( 'Src mus' ) === $form['music']['title'] && array() === $form['music']['isbn'], 'form: Music lists only score sources, no barcode' );
+clib_check( array( 'Src rec' ) === $form['recording']['isbn'], 'form: CDs search recordings by barcode' );
 
 /* ------------------------------------------------ The AJAX handler. */
 
@@ -236,7 +242,7 @@ $r = clib_ajax( array( 'type' => 'title', 'q' => 'Hello', 'media_type_id' => '5'
 clib_check( $r && $r->ok && array() === CLIB_Test_Provider::$calls && array() === $r->data['remote'], 'Props: catalog only, nothing sent out' );
 
 $r = clib_ajax( array( 'type' => 'title', 'q' => 'Hello', 'media_type_id' => '7' ) );
-clib_check( $r && $r->ok && array( 'bk', 'vid', 'mus' ) === CLIB_Test_Provider::$calls, 'unknown type searches every enabled source' );
+clib_check( $r && $r->ok && array( 'bk', 'vid', 'mus', 'rec' ) === CLIB_Test_Provider::$calls, 'unknown type searches every enabled source' );
 
 $r = clib_ajax( array( 'type' => 'isbn', 'q' => '978-0-306-40615-7', 'media_type_id' => '1' ) );
 clib_check( $r && $r->ok && array( 'bk' ) === CLIB_Test_Provider::$calls, 'Books ISBN-13 accepted' );
@@ -250,8 +256,14 @@ clib_check( $r && ! $r->ok, 'X in the middle of an ISBN-10 refused' );
 $r = clib_ajax( array( 'type' => 'isbn', 'q' => '012345678905', 'media_type_id' => '1' ) );
 clib_check( $r && ! $r->ok && false !== strpos( $r->data['message'], 'ISBN' ), 'Books: 12-digit barcode refused with ISBN hint' );
 
+$r = clib_ajax( array( 'type' => 'title', 'q' => 'Amazing Grace', 'media_type_id' => '4' ) );
+clib_check( $r && $r->ok && array( 'mus' ) === CLIB_Test_Provider::$calls, 'Music title: score sources only, no CD sources' );
+
 $r = clib_ajax( array( 'type' => 'isbn', 'q' => '012345678905', 'media_type_id' => '4' ) );
-clib_check( $r && $r->ok && array( 'mus' ) === CLIB_Test_Provider::$calls, 'Music: 12-digit UPC goes to music sources only' );
+clib_check( $r && $r->ok && array() === CLIB_Test_Provider::$calls, 'Music barcode: catalog only, CD sources not asked' );
+
+$r = clib_ajax( array( 'type' => 'isbn', 'q' => '012345678905', 'media_type_id' => '11' ) );
+clib_check( $r && $r->ok && array( 'rec' ) === CLIB_Test_Provider::$calls, 'Music CDs: UPC goes to recording sources only' );
 
 $r = clib_ajax( array( 'type' => 'isbn', 'q' => '030640615X', 'media_type_id' => '4' ) );
 clib_check( $r && ! $r->ok && false !== strpos( $r->data['message'], 'barcode' ), 'Music: ISBN-10 refused with barcode hint' );
