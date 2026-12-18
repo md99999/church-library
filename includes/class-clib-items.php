@@ -158,6 +158,10 @@ class CLIB_Items {
 	 * @return array|WP_Error [ 'id' => int, 'notices' => [ [type, message] ] ]
 	 */
 	public static function save_from_request( array $post, $id ) {
+		$allowed = CLIB_Perms::require_caps( 'clib_manage_items' ); // Enforced here, not only by the caller or the page that shows the button.
+		if ( is_wp_error( $allowed ) ) {
+			return $allowed;
+		}
 		$id   = (int) $id;
 		$item = $id ? self::get( $id ) : null;
 		if ( $id && ! $item ) {
@@ -385,6 +389,10 @@ class CLIB_Items {
 
 	/** Archive: hidden from the catalog, reports, lookups and circulation; can be restored. */
 	public static function archive( $id ) {
+		$allowed = CLIB_Perms::require_caps( 'clib_manage_items' ); // Enforced here, not only by the caller or the page that shows the button.
+		if ( is_wp_error( $allowed ) ) {
+			return $allowed;
+		}
 		global $wpdb;
 		$item = self::get( $id );
 		if ( ! $item ) {
@@ -418,6 +426,10 @@ class CLIB_Items {
 
 	/** Restore an archived item to the catalog. */
 	public static function restore( $id ) {
+		$allowed = CLIB_Perms::require_caps( 'clib_manage_items' ); // Enforced here, not only by the caller or the page that shows the button.
+		if ( is_wp_error( $allowed ) ) {
+			return $allowed;
+		}
 		global $wpdb;
 		$item = self::get( $id );
 		if ( ! $item ) {
@@ -454,6 +466,10 @@ class CLIB_Items {
 	}
 
 	public static function delete( $id ) {
+		$allowed = CLIB_Perms::require_caps( 'clib_delete_items' ); // Enforced here, not only by the caller or the page that shows the button.
+		if ( is_wp_error( $allowed ) ) {
+			return $allowed;
+		}
 		global $wpdb;
 		$item = self::get( $id );
 		if ( ! $item ) {
@@ -617,6 +633,10 @@ class CLIB_Items {
 	 * Handle the image upload field. Returns attachment id, 0 when no file, or WP_Error.
 	 */
 	public static function handle_image_upload( $field ) {
+		$allowed = CLIB_Perms::require_caps( 'clib_manage_items' ); // Enforced here, not only by the caller.
+		if ( is_wp_error( $allowed ) ) {
+			return $allowed;
+		}
 		if ( empty( $_FILES[ $field ] ) || ! is_array( $_FILES[ $field ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified by caller.
 			return 0;
 		}
@@ -793,6 +813,10 @@ class CLIB_Items {
 	 * (see CLIB_Lookup::import_cover) and add it to the media library.
 	 */
 	public static function sideload_image( $url, $name, $title ) {
+		$allowed = CLIB_Perms::require_caps( 'clib_manage_items' ); // Enforced here, not only by the caller.
+		if ( is_wp_error( $allowed ) ) {
+			return $allowed;
+		}
 		self::require_media();
 		$tmp = self::download_image( $url );
 		if ( is_wp_error( $tmp ) ) {

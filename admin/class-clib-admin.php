@@ -464,9 +464,15 @@ class CLIB_Admin {
 		if ( is_wp_error( $data ) ) {
 			self::notice_error( $data );
 		} elseif ( $id ) {
-			CLIB_LOV::update( $id, $data );
-			CLIB_Audit::log( 'list_update', 'lov', $id, $type . ': ' . $data['label'] );
-			self::notice( __( 'Saved.', 'church-library' ) );
+			$res = CLIB_LOV::update( $id, $data );
+			if ( is_wp_error( $res ) ) {
+				self::notice_error( $res );
+			} elseif ( ! $res ) {
+				self::notice( __( 'The entry could not be saved.', 'church-library' ), 'error' );
+			} else {
+				CLIB_Audit::log( 'list_update', 'lov', $id, $type . ': ' . $data['label'] );
+				self::notice( __( 'Saved.', 'church-library' ) );
+			}
 		} else {
 			$new = CLIB_LOV::insert( $data );
 			CLIB_Audit::log( 'list_add', 'lov', $new, $type . ': ' . $data['label'] );
@@ -485,9 +491,15 @@ class CLIB_Admin {
 		if ( CLIB_LOV::usage( $id, $row->list_type ) > 0 ) {
 			self::notice( __( 'This entry is in use, so it was not deleted. Untick "Active" to hide it instead.', 'church-library' ), 'error' );
 		} else {
-			CLIB_LOV::delete( $id );
-			CLIB_Audit::log( 'list_delete', 'lov', $id, $row->list_type . ': ' . $row->label );
-			self::notice( __( 'Deleted.', 'church-library' ) );
+			$res = CLIB_LOV::delete( $id );
+			if ( is_wp_error( $res ) ) {
+				self::notice_error( $res );
+			} elseif ( ! $res ) {
+				self::notice( __( 'The entry could not be deleted.', 'church-library' ), 'error' );
+			} else {
+				CLIB_Audit::log( 'list_delete', 'lov', $id, $row->list_type . ': ' . $row->label );
+				self::notice( __( 'Deleted.', 'church-library' ) );
+			}
 		}
 		self::go( 'clib-lists', array( 'list' => $row->list_type ) );
 	}
@@ -514,7 +526,11 @@ class CLIB_Admin {
 			CLIB_Audit::log( 'uninstall_delete_off', 'settings', 0, 'Delete all data on uninstall disabled' );
 		}
 
-		CLIB_Settings::save( $settings );
+		$saved = CLIB_Settings::save( $settings );
+		if ( is_wp_error( $saved ) ) {
+			self::notice_error( $saved );
+			self::go( 'clib-settings' );
+		}
 		if ( CLIB_Settings::$rejected ) {
 			// Field names and lengths only (see CLIB_Settings::secret): never the value.
 			CLIB_Audit::log( 'settings_rejected', 'settings', 0, implode( '; ', CLIB_Settings::$rejected ) );
@@ -523,7 +539,11 @@ class CLIB_Admin {
 		}
 		CLIB_Layout::apply_templates();
 		$matrix = CLIB_Util::post( 'perm', array() );
-		CLIB_Perms::save_matrix( is_array( $matrix ) ? $matrix : array() );
+		$saved  = CLIB_Perms::save_matrix( is_array( $matrix ) ? $matrix : array() );
+		if ( is_wp_error( $saved ) ) {
+			self::notice_error( $saved );
+			self::go( 'clib-settings' );
+		}
 		CLIB_Audit::log( 'settings', 'settings', 0, 'public_access=' . $settings['public_access'] . ' uninstall_delete=' . $settings['uninstall_delete'] );
 		self::notice( __( 'Settings saved.', 'church-library' ) );
 		self::go( 'clib-settings' );

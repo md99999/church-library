@@ -103,7 +103,21 @@ if ( ! function_exists( 'delete_option' ) ) {
 	}
 }
 
+function is_wp_error( $v ) {
+	return $v instanceof WP_Error;
+}
+class WP_Error {
+	public function __construct( $code = '', $msg = '' ) {}
+}
+function current_user_can( $cap ) {
+	return in_array( $cap, $GLOBALS['clib_test_caps'], true );
+}
+
 require dirname( __DIR__, 2 ) . '/includes/class-clib-perms.php';
+
+// The permission matrix is saved by an administrator (save_matrix() checks manage_options itself).
+$GLOBALS['clib_test_user'] = 1;
+$GLOBALS['clib_test_caps'] = array( 'manage_options' );
 
 function clib_reset_roles() {
 	$GLOBALS['clib_test_options']            = array();
@@ -159,6 +173,14 @@ clib_check( ! get_role( CLIB_Perms::ROLE )->has_cap( 'clib_delete_items' ), 're-
 $matrix[ CLIB_Perms::ROLE ]['manage_options'] = '1';
 CLIB_Perms::save_matrix( $matrix );
 clib_check( ! get_role( CLIB_Perms::ROLE )->has_cap( 'manage_options' ), 'matrix ignores manage_options for librarian' );
+
+/* Only an administrator can save the matrix: the check is inside save_matrix(). */
+$GLOBALS['clib_test_caps']                    = array( 'clib_view', 'clib_manage_items', 'clib_delete_items', 'clib_manage_lists' ); // Church Librarian-like.
+$grab                                         = $matrix;
+$grab['subscriber']['clib_delete_items']      = '1';
+clib_check( is_wp_error( CLIB_Perms::save_matrix( $grab ) ), 'non-administrator cannot save the matrix' );
+clib_check( ! get_role( 'subscriber' )->has_cap( 'clib_delete_items' ), 'refused matrix save changes nothing' );
+$GLOBALS['clib_test_caps'] = array( 'manage_options' );
 
 /* ----------------------------------------- Foreign capabilities stripped. */
 

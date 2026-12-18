@@ -629,6 +629,7 @@ class CLIB_Reports {
 
 	/** Stream sections as CSV (formula-injection safe). */
 	public static function send_csv( $key, array $sections ) {
+		CLIB_Perms::require_caps_or_die( 'clib_reports' ); // Enforced here, not only by the caller.
 		nocache_headers();
 		header( 'Content-Type: text/csv; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename="library-' . sanitize_file_name( $key ) . '-' . current_time( 'Y-m-d' ) . '.csv"' );

@@ -71,6 +71,10 @@ class CLIB_Loans {
 	 * @return int|WP_Error Loan id.
 	 */
 	public static function checkout( $item_id, array $raw ) {
+		$allowed = CLIB_Perms::require_caps( 'clib_circulate' ); // Enforced here, not only by the caller or the page that shows the button.
+		if ( is_wp_error( $allowed ) ) {
+			return $allowed;
+		}
 		global $wpdb;
 		$item = CLIB_Items::get( $item_id );
 		if ( ! $item ) {
@@ -165,6 +169,10 @@ class CLIB_Loans {
 	 * @return true|WP_Error
 	 */
 	public static function checkin( $loan_id, array $raw = array() ) {
+		$allowed = CLIB_Perms::require_caps( 'clib_circulate' ); // Enforced here, not only by the caller or the page that shows the button.
+		if ( is_wp_error( $allowed ) ) {
+			return $allowed;
+		}
 		global $wpdb;
 		$loan = self::get( $loan_id );
 		if ( ! $loan || null !== $loan->returned_at ) {

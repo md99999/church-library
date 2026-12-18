@@ -258,6 +258,10 @@ class CLIB_Bulk {
 
 	/** Step 1: validate and store; returns the token. */
 	public static function prepare( array $src ) {
+		$allowed = CLIB_Perms::require_caps( 'clib_bulk_edit' ); // Enforced here, not only by the caller or the page that shows the button.
+		if ( is_wp_error( $allowed ) ) {
+			return $allowed;
+		}
 		$req = self::validate( $src );
 		if ( is_wp_error( $req ) ) {
 			return $req;
@@ -333,6 +337,10 @@ class CLIB_Bulk {
 	 * @return int|WP_Error Number of items updated.
 	 */
 	public static function apply( $token ) {
+		$allowed = CLIB_Perms::require_caps( 'clib_bulk_edit' ); // Enforced here, not only by the caller or the page that shows the button.
+		if ( is_wp_error( $allowed ) ) {
+			return $allowed;
+		}
 		global $wpdb;
 		$req = self::load( $token );
 		if ( ! $req ) {
