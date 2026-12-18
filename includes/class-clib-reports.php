@@ -178,14 +178,16 @@ class CLIB_Reports {
 	}
 
 	/**
-	 * Borrower email and contact are personal data: only staff who run
-	 * circulation see them. Other report viewers get the columns removed.
+	 * Borrower name, email and contact are personal data: only Administrators
+	 * and Church Librarians see them (CLIB_Perms::can_see_borrowers()). Every
+	 * other report viewer, on screen and in the CSV export, gets the columns
+	 * removed.
 	 */
 	private static function limit_pii( array $section ) {
-		if ( current_user_can( 'clib_circulate' ) ) {
+		if ( CLIB_Perms::can_see_borrowers() ) {
 			return $section;
 		}
-		foreach ( array( 'email', 'contact' ) as $k ) {
+		foreach ( array( 'borrower', 'email', 'contact' ) as $k ) {
 			unset( $section['columns'][ $k ] );
 			foreach ( $section['rows'] as $i => $row ) {
 				unset( $section['rows'][ $i ][ $k ] );

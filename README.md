@@ -80,7 +80,7 @@ There is no build step: no compiler, bundler or dependencies. The plugin is the 
 From a clone of the repository:
 
 ```bash
-git archive --format=zip --prefix=church-library/ -o ../church-library-1.5.4.zip HEAD
+git archive --format=zip --prefix=church-library/ -o ../church-library-1.5.5.zip HEAD
 ```
 
 (Change the version number to match the `Version:` line in `church-library.php`.) This packs the last commit, not uncommitted edits, and `.gitattributes` keeps development-only files (`.gitattributes`, `.gitignore`, `.github/`, `tools/`) out of the zip. It works the same in Git Bash, PowerShell or a Linux/macOS terminal.
@@ -179,7 +179,7 @@ The plugin adds a **Church Librarian** role (`clib_librarian`) for the people wh
 - On every dashboard load and every matrix save, any capability other than `read` and the library capabilities is removed from the role, so a role-editor plugin or a hand edit cannot turn it into an administrator by another name.
 - On uninstall, users who still have the role are moved to Subscriber and the role is deleted.
 
-Borrower names are visible only to users who can check items out, unless *Borrower names* is enabled in settings. Guests never see them.
+**Who borrowed what is visible only to Administrators (`manage_options`) and the Church Librarian role.** That covers borrower name, email and contact, the *Checked Out By* field, the check-in lists, loan history, the borrower columns of the *Currently checked out*, *Overdue* and *Circulation history* reports (on screen and in CSV), and the name in check-out and check-in confirmations. It is a fixed rule in `CLIB_Perms::can_see_borrowers()`, not a matrix capability, so it cannot be granted to Editor, Author, Contributor or Subscriber by mistake. Those roles can still check items in and out and run reports if the matrix allows; they just don't see who has an item. Guests never do. *My Loans* shows each signed-in user only their own loans.
 
 ## Security
 
@@ -266,6 +266,11 @@ USER.md                   User guide (also shown under Library > User Guide)
 ```
 
 ## Changelog
+
+### 1.5.5
+- **Borrower privacy: only Administrators and Church Librarians see who borrowed what.** Until now anyone with *Check out / check in* (by default Editor, Author and Contributor) saw borrower names, email and contact, and anyone with *View reports* saw borrower names in reports and CSV exports. An optional *Borrower names* setting could also show names to view-only users. Now `CLIB_Perms::can_see_borrowers()` allows only `manage_options` and the `clib_librarian` role, and every screen uses it: front-end item page and Check In page, dashboard item page (current loans and loan history), Check Out / In desk, report sections and their CSV export, and the check-out and check-in confirmation messages. Other circulation roles keep their access to check items in and out, without the borrower columns.
+- The *Borrower names* setting (`show_borrowers`) is removed and purged from the stored settings on upgrade.
+- New test `tools/tests/borrower-visibility-test.php` (roles, report columns, and a scan that every template printing borrower data is gated).
 
 ### 1.5.4
 - **Automated checks**: every push and pull request now runs the PHP tests in `tools/tests/` and the official WordPress Plugin Check on the built zip (GitHub Actions, read-only token, actions pinned to commit SHAs). See *Automated checks* under *Building the install zip*.

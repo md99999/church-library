@@ -88,7 +88,7 @@ $clib_days = (int) CLIB_Settings::get( 'loan_days' );
 			/* translators: %s: link to check in page */
 			sprintf( __( 'Open %s.', 'church-library' ), $clib_link( 'checkin' ) ),
 			__( 'Scan or type the Item ID. If its condition has changed, choose the new condition, and add a note if anything is damaged or missing.', 'church-library' ),
-			__( 'Press <strong>Check In</strong>. If more than one copy is out, the page lists them: press <strong>Check In</strong> next to the right borrower.', 'church-library' ),
+			__( 'Press <strong>Check In</strong>. If more than one copy is out, the page lists them: press <strong>Check In</strong> next to the right copy.', 'church-library' ),
 			__( 'Put the item back at the location shown on its catalog page.', 'church-library' ),
 		)
 	);

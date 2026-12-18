@@ -10,7 +10,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 $clib_loans = CLIB_Loans::active( false );
-$clib_today = current_time( 'Y-m-d' );
+$clib_today  = current_time( 'Y-m-d' );
+$clib_borrow = CLIB_Perms::can_see_borrowers(); // Administrators and Church Librarians only.
+$clib_cols   = $clib_borrow ? 6 : 4;
 ?>
 <h1><?php esc_html_e( 'Library - Check Out / In', 'church-library' ); ?></h1>
 
@@ -58,22 +60,26 @@ $clib_today = current_time( 'Y-m-d' );
 	<thead><tr>
 		<th><?php esc_html_e( 'Item ID', 'church-library' ); ?></th>
 		<th><?php esc_html_e( 'Title', 'church-library' ); ?></th>
-		<th><?php esc_html_e( 'Checked Out By', 'church-library' ); ?></th>
-		<th><?php esc_html_e( 'Contact', 'church-library' ); ?></th>
+		<?php if ( $clib_borrow ) : ?>
+			<th><?php esc_html_e( 'Checked Out By', 'church-library' ); ?></th>
+			<th><?php esc_html_e( 'Contact', 'church-library' ); ?></th>
+		<?php endif; ?>
 		<th><?php esc_html_e( 'Due', 'church-library' ); ?></th>
 		<th></th>
 	</tr></thead>
 	<tbody>
 	<?php if ( ! $clib_loans ) : ?>
-		<tr><td colspan="6"><?php esc_html_e( 'Nothing is checked out.', 'church-library' ); ?></td></tr>
+		<tr><td colspan="<?php echo esc_attr( $clib_cols ); ?>"><?php esc_html_e( 'Nothing is checked out.', 'church-library' ); ?></td></tr>
 	<?php endif; ?>
 	<?php foreach ( $clib_loans as $clib_l ) : ?>
 		<?php $clib_over = $clib_l->due_date && $clib_l->due_date < $clib_today; ?>
 		<tr class="<?php echo $clib_over ? 'clib-overdue' : ''; ?>">
 			<td><code><?php echo esc_html( $clib_l->item_code ); ?></code></td>
 			<td><a href="<?php echo esc_url( CLIB_Admin::url( 'clib-catalog', array( 'view' => (int) $clib_l->item_id ) ) ); ?>"><?php echo esc_html( $clib_l->title ); ?></a></td>
-			<td><?php echo esc_html( $clib_l->borrower_name ); ?></td>
-			<td><?php echo esc_html( trim( $clib_l->borrower_email . ' ' . $clib_l->borrower_contact ) ); ?></td>
+			<?php if ( $clib_borrow ) : ?>
+				<td><?php echo esc_html( $clib_l->borrower_name ); ?></td>
+				<td><?php echo esc_html( trim( $clib_l->borrower_email . ' ' . $clib_l->borrower_contact ) ); ?></td>
+			<?php endif; ?>
 			<td><?php echo esc_html( CLIB_Util::fmt_date( $clib_l->due_date ) ); ?><?php echo $clib_over ? ' <strong>' . esc_html__( 'Overdue', 'church-library' ) . '</strong>' : ''; ?></td>
 			<td>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">

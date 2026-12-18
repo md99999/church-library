@@ -426,8 +426,12 @@ class CLIB_Admin {
 		if ( is_wp_error( $res ) ) {
 			self::notice_error( $res );
 		} else {
-			/* translators: %s: borrower */
-			self::notice( sprintf( __( 'Checked in from %s.', 'church-library' ), $loan->borrower_name ) );
+			if ( CLIB_Perms::can_see_borrowers() ) {
+				/* translators: %s: borrower */
+				self::notice( sprintf( __( 'Checked in from %s.', 'church-library' ), $loan->borrower_name ) );
+			} else {
+				self::notice( __( 'Checked in.', 'church-library' ) ); // Borrower names are for Administrators and Church Librarians only.
+			}
 		}
 		self::back_after_circulation( $item_id );
 	}

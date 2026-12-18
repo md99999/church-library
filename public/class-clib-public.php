@@ -225,8 +225,14 @@ class CLIB_Public {
 			CLIB_Form::notice_error( $res );
 		} else {
 			$loan = CLIB_Loans::get( $res );
-			/* translators: 1: item id 2: title 3: borrower 4: due date */
-			CLIB_Form::notice( sprintf( __( 'Checked out %1$s (%2$s) to %3$s, due %4$s.', 'church-library' ), $item->item_code, $item->title, $loan->borrower_name, CLIB_Util::fmt_date( $loan->due_date ) ) );
+			if ( CLIB_Perms::can_see_borrowers() ) {
+				/* translators: 1: item id 2: title 3: borrower 4: due date */
+				CLIB_Form::notice( sprintf( __( 'Checked out %1$s (%2$s) to %3$s, due %4$s.', 'church-library' ), $item->item_code, $item->title, $loan->borrower_name, CLIB_Util::fmt_date( $loan->due_date ) ) );
+			} else {
+				// The stored name can come from a linked site account's display name, so it is not echoed back to other roles.
+				/* translators: 1: item id 2: title 3: due date */
+				CLIB_Form::notice( sprintf( __( 'Checked out %1$s (%2$s), due %3$s.', 'church-library' ), $item->item_code, $item->title, CLIB_Util::fmt_date( $loan->due_date ) ) );
+			}
 		}
 		self::back( 'checkout', $item->item_code );
 	}
@@ -259,8 +265,13 @@ class CLIB_Public {
 		} else {
 			$item = CLIB_Items::get( $loan->item_id );
 			$code = $item ? $item->item_code : $code;
-			/* translators: 1: item id 2: borrower */
-			CLIB_Form::notice( sprintf( __( 'Checked in %1$s from %2$s.', 'church-library' ), $code, $loan->borrower_name ) );
+			if ( CLIB_Perms::can_see_borrowers() ) {
+				/* translators: 1: item id 2: borrower */
+				CLIB_Form::notice( sprintf( __( 'Checked in %1$s from %2$s.', 'church-library' ), $code, $loan->borrower_name ) );
+			} else {
+				/* translators: %s: item id */
+				CLIB_Form::notice( sprintf( __( 'Checked in %s.', 'church-library' ), $code ) ); // Borrower names are for Administrators and Church Librarians only.
+			}
 		}
 		self::back( 'checkin', $code );
 	}

@@ -46,7 +46,7 @@ $clib_pids   = get_option( CLIB_Pages::OPTION, array() );
 		</tr>
 		<tr>
 			<th scope="row"><?php esc_html_e( 'Borrower names', 'church-library' ); ?></th>
-			<td><label><input type="checkbox" name="clib[show_borrowers]" value="1" <?php checked( $clib_s['show_borrowers'], 1 ); ?>> <?php esc_html_e( 'Show "Checked Out By" names to logged-in view-only users (staff always see them; guests never do)', 'church-library' ); ?></label></td>
+			<td><p class="description"><?php esc_html_e( 'Who borrowed what (names, email, contact and loan history) is shown only to Administrators and the Church Librarian role. Other roles can still check items in and out and run reports if allowed below, but borrower details are hidden from them. Guests never see them.', 'church-library' ); ?></p></td>
 		</tr>
 		<tr>
 			<th scope="row"><?php esc_html_e( 'Page layout', 'church-library' ); ?></th>

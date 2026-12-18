@@ -24,7 +24,7 @@ $clib_due_default = ( new DateTime( 'now', wp_timezone() ) )->modify( '+' . (int
 <p>
 	<label><?php esc_html_e( 'Borrower email (optional)', 'church-library' ); ?><br>
 		<input type="email" name="borrower_email" maxlength="100" class="regular-text" autocomplete="off"></label>
-	<br><span class="description"><?php esc_html_e( 'Borrowers do not need a site account. If you enter an account and leave this blank, the account email is used. Only library staff can see it.', 'church-library' ); ?></span>
+	<br><span class="description"><?php esc_html_e( 'Borrowers do not need a site account. If you enter an account and leave this blank, the account email is used. Only Administrators and Church Librarians can see it.', 'church-library' ); ?></span>
 </p>
 <p>
 	<label><?php esc_html_e( 'Phone or other contact (optional)', 'church-library' ); ?><br>
