@@ -191,9 +191,19 @@ $clib_lov_link = function ( $list ) {
 				}
 				?>
 			</div>
+			<?php if ( CLIB_Items::can_use_media_library() ) : ?>
+				<p class="clib-field">
+					<input type="hidden" name="media_image_id" id="clib-media-image-id" value="">
+					<button type="button" class="button clib-btn" id="clib-media-pick"><?php esc_html_e( 'Choose from Media Library', 'church-library' ); ?></button>
+					<span class="description"><?php esc_html_e( 'Pick an image already in the WordPress Media Library, or upload one there.', 'church-library' ); ?></span>
+				</p>
+			<?php endif; ?>
 			<p class="clib-field">
-				<input type="file" name="clib_image" accept="image/jpeg,image/png,image/gif,image/webp">
-				<span class="description"><?php esc_html_e( 'JPG, PNG, GIF or WebP, up to 5 MB.', 'church-library' ); ?></span>
+				<?php if ( CLIB_Items::can_use_media_library() ) : ?>
+					<label for="clib-image-file"><?php esc_html_e( 'Or upload a new image', 'church-library' ); ?></label>
+				<?php endif; ?>
+				<input type="file" id="clib-image-file" name="clib_image" accept="image/jpeg,image/png,image/gif,image/webp">
+				<span class="description"><?php esc_html_e( 'JPG, PNG, GIF or WebP, up to 5 MB. It is added to the Media Library.', 'church-library' ); ?></span>
 			</p>
 			<?php if ( $clib_item && $clib_item->image_id ) : ?>
 				<p><label><input type="checkbox" name="remove_image" value="1"> <?php esc_html_e( 'Remove image', 'church-library' ); ?></label></p>

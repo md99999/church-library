@@ -14,6 +14,12 @@
  * @package ChurchLibrary
  */
 
+// The library keeps its data in its own tables (CLIB_DB::table()), so it uses
+// $wpdb directly; there is no WordPress API for custom tables. Every query is
+// prepared or built from fixed SQL. Object caching is left off on purpose:
+// loans, stock and Item IDs must always be read fresh.
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -207,7 +213,7 @@ class CLIB_Bulk {
 		}
 		$prefix = CLIB_Items::prefix_for( $media['id'] );
 		$seq    = CLIB_DB::table( 'sequences' );
-		$next   = (int) $wpdb->get_var( $wpdb->prepare( "SELECT next_val FROM $seq WHERE prefix = %s", $prefix ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$next   = (int) $wpdb->get_var( $wpdb->prepare( "SELECT next_val FROM $seq WHERE prefix = %s", $prefix ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		$out    = array();
 		foreach ( self::media_movers( $req['ids'], $media['id'] ) as $r ) {
 			if ( CLIB_Items::code_matches( $r->item_code, $media['id'] ) ) {
@@ -244,7 +250,7 @@ class CLIB_Bulk {
 		$out = array();
 		foreach ( array_chunk( $ids, 500 ) as $chunk ) {
 			$sql = "SELECT id FROM $t WHERE is_archived = 0 AND id IN (" . CLIB_Util::in_placeholders( $chunk ) . ')';
-			$out = array_merge( $out, array_map( 'intval', $wpdb->get_col( $wpdb->prepare( $sql, $chunk ) ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			$out = array_merge( $out, array_map( 'intval', $wpdb->get_col( $wpdb->prepare( $sql, $chunk ) ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		}
 		sort( $out );
 		return $out;
@@ -318,7 +324,7 @@ class CLIB_Bulk {
 		$t     = CLIB_DB::table( 'items' );
 		$chunk = array_slice( $req['ids'], 0, $limit );
 		$sql   = "SELECT id, item_code, title FROM $t WHERE id IN (" . CLIB_Util::in_placeholders( $chunk ) . ') ORDER BY title';
-		return $wpdb->get_results( $wpdb->prepare( $sql, $chunk ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		return $wpdb->get_results( $wpdb->prepare( $sql, $chunk ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 	}
 
 	/**
@@ -373,7 +379,7 @@ class CLIB_Bulk {
 		$wpdb->query( 'START TRANSACTION' );
 		foreach ( array_chunk( $ids, 500 ) as $chunk ) {
 			$sql = "UPDATE $items SET " . implode( ', ', $sets ) . ' WHERE id IN (' . CLIB_Util::in_placeholders( $chunk ) . ')';
-			if ( false === $wpdb->query( $wpdb->prepare( $sql, array_merge( $vals, $chunk ) ) ) ) { // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			if ( false === $wpdb->query( $wpdb->prepare( $sql, array_merge( $vals, $chunk ) ) ) ) { // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 				$wpdb->query( 'ROLLBACK' );
 				return new WP_Error( 'clib_bulk', __( 'The update failed; nothing was changed.', 'church-library' ) );
 			}
@@ -382,7 +388,7 @@ class CLIB_Bulk {
 				$new_church = 'set' === $req['church']['mode'] ? (int) $req['church']['id'] : 0;
 				$fix        = "UPDATE $items i JOIN $lov b ON b.id = i.building_id SET i.building_id = NULL
 					WHERE b.parent_id IS NOT NULL AND b.parent_id <> %d AND i.id IN (" . CLIB_Util::in_placeholders( $chunk ) . ')';
-				$wpdb->query( $wpdb->prepare( $fix, array_merge( array( $new_church ), $chunk ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+				$wpdb->query( $wpdb->prepare( $fix, array_merge( array( $new_church ), $chunk ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 			}
 		}
 		// Building changed but room kept: clear rooms that belong to a different building.
@@ -390,7 +396,7 @@ class CLIB_Bulk {
 			foreach ( array_chunk( $ids, 500 ) as $chunk ) {
 				$fix = "UPDATE $items i JOIN $lov r ON r.list_type = 'room' AND r.label = i.room SET i.room = ''
 					WHERE r.parent_id IS NOT NULL AND r.parent_id <> COALESCE(i.building_id, 0) AND i.id IN (" . CLIB_Util::in_placeholders( $chunk ) . ')';
-				$wpdb->query( $wpdb->prepare( $fix, $chunk ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+				$wpdb->query( $wpdb->prepare( $fix, $chunk ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 			}
 		}
 		// Media Type: move the items, clear music fields when the new type is not
@@ -407,7 +413,7 @@ class CLIB_Bulk {
 			$music    = CLIB_LOV::is_music_type( $media['id'] );
 			foreach ( array_chunk( $move_ids, 500 ) as $chunk ) {
 				$sql = "UPDATE $items SET media_type_id = %d, updated_at = %s, updated_by = %d" . ( $music ? '' : ", subcategory_id = NULL, difficulty = ''" ) . ' WHERE id IN (' . CLIB_Util::in_placeholders( $chunk ) . ')';
-				if ( false === $wpdb->query( $wpdb->prepare( $sql, array_merge( array( (int) $media['id'], $now, $user ), $chunk ) ) ) ) { // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+				if ( false === $wpdb->query( $wpdb->prepare( $sql, array_merge( array( (int) $media['id'], $now, $user ), $chunk ) ) ) ) { // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 					$wpdb->query( 'ROLLBACK' );
 					return new WP_Error( 'clib_bulk', __( 'The update failed; nothing was changed.', 'church-library' ) );
 				}

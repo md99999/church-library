@@ -6,6 +6,12 @@
  * @package ChurchLibrary
  */
 
+// The library keeps its data in its own tables (CLIB_DB::table()), so it uses
+// $wpdb directly; there is no WordPress API for custom tables. Every query is
+// prepared or built from fixed SQL. Object caching is left off on purpose:
+// loans, stock and Item IDs must always be read fresh.
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -41,7 +47,7 @@ class CLIB_LOV {
 	public static function count( $type ) {
 		global $wpdb;
 		$t = CLIB_DB::table( 'lov' );
-		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $t WHERE list_type = %s", $type ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $t WHERE list_type = %s", $type ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 	}
 
 	/** All entries of a list, keyed by id. */
@@ -54,7 +60,7 @@ class CLIB_LOV {
 		$t   = CLIB_DB::table( 'lov' );
 		$sql = "SELECT * FROM $t WHERE list_type = %s" . ( $active_only ? ' AND is_active = 1' : '' ) . ' ORDER BY sort_order, label';
 		$out = array();
-		foreach ( $wpdb->get_results( $wpdb->prepare( $sql, $type ) ) as $row ) { // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		foreach ( $wpdb->get_results( $wpdb->prepare( $sql, $type ) ) as $row ) { // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 			$out[ (int) $row->id ] = $row;
 		}
 		self::$cache[ $key ] = $out;
@@ -64,7 +70,7 @@ class CLIB_LOV {
 	public static function get( $id ) {
 		global $wpdb;
 		$t = CLIB_DB::table( 'lov' );
-		return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $t WHERE id = %d", $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $t WHERE id = %d", $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 	}
 
 	/** Does $id exist in list $type (optionally active only)? */
@@ -89,13 +95,13 @@ class CLIB_LOV {
 	public static function find_room( $label, $building_id ) {
 		global $wpdb;
 		$t = CLIB_DB::table( 'lov' );
-		return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $t WHERE list_type = 'room' AND label = %s ORDER BY (parent_id = %d) DESC, parent_id IS NULL DESC LIMIT 1", $label, (int) $building_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $t WHERE list_type = 'room' AND label = %s ORDER BY (parent_id = %d) DESC, parent_id IS NULL DESC LIMIT 1", $label, (int) $building_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 	}
 
 	public static function find_by_label( $type, $label ) {
 		global $wpdb;
 		$t = CLIB_DB::table( 'lov' );
-		return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $t WHERE list_type = %s AND label = %s LIMIT 1", $type, $label ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $t WHERE list_type = %s AND label = %s LIMIT 1", $type, $label ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 	}
 
 	/**
@@ -238,9 +244,9 @@ class CLIB_LOV {
 		if ( $before && 'room' === $before->list_type && $before->label !== $data['label'] ) {
 			$items = CLIB_DB::table( 'items' );
 			if ( $before->parent_id ) {
-				$wpdb->query( $wpdb->prepare( "UPDATE $items SET room = %s WHERE room = %s AND building_id = %d", CLIB_Util::cap( $data['label'], 100 ), $before->label, (int) $before->parent_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$wpdb->query( $wpdb->prepare( "UPDATE $items SET room = %s WHERE room = %s AND building_id = %d", CLIB_Util::cap( $data['label'], 100 ), $before->label, (int) $before->parent_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 			} else {
-				$wpdb->query( $wpdb->prepare( "UPDATE $items SET room = %s WHERE room = %s", CLIB_Util::cap( $data['label'], 100 ), $before->label ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$wpdb->query( $wpdb->prepare( "UPDATE $items SET room = %s WHERE room = %s", CLIB_Util::cap( $data['label'], 100 ), $before->label ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 			}
 		}
 		unset( $data['list_type'] ); // A row never changes list.
@@ -277,30 +283,30 @@ class CLIB_LOV {
 		$count = 0;
 		if ( isset( $map[ $type ] ) ) {
 			$col    = $map[ $type ]; // Whitelisted column name.
-			$count += (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $items WHERE $col = %d", $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$count += (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $items WHERE $col = %d", $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		}
 		if ( in_array( $type, self::coded_types(), true ) ) {
 			$row = self::get( $id );
 			if ( $row && '' !== $row->code ) {
 				$col    = 'condition' === $type ? 'item_condition' : 'difficulty'; // Fixed map.
-				$count += (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $items WHERE $col = %s", $row->code ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$count += (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $items WHERE $col = %s", $row->code ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 				if ( 'condition' === $type ) {
 					$loans  = CLIB_DB::table( 'loans' );
-					$count += (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $loans WHERE return_condition = %s", $row->code ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$count += (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $loans WHERE return_condition = %s", $row->code ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 				}
 			}
 		}
 		if ( 'room' === $type ) {
 			$row = self::get( $id );
 			if ( $row ) {
-				$count += (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $items WHERE room = %s", $row->label ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$count += (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $items WHERE room = %s", $row->label ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 			}
 		}
 		if ( 'building' === $type ) {
-			$count += (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $lov WHERE list_type = 'room' AND parent_id = %d", $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$count += (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $lov WHERE list_type = 'room' AND parent_id = %d", $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		}
 		if ( 'church' === $type ) {
-			$count += (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $lov WHERE list_type = 'building' AND parent_id = %d", $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$count += (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $lov WHERE list_type = 'building' AND parent_id = %d", $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		}
 		return $count;
 	}

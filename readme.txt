@@ -35,6 +35,9 @@ The full documentation is in README.md and the User Guide (USER.md, also under L
 * WordPress Plugin Check and the PHP tests run on every change.
 * CSV import uses wp_is_valid_utf8() (seems_utf8() is deprecated in WordPress 6.9).
 * New readme.txt with the standard WordPress headers.
+* Item images can be chosen from the WordPress Media Library by users who can use it.
+* Installation health check reports GitHub workflows and other development files.
+* Plugin Check: zero errors and zero warnings.
 
 = 1.5.3 =
 * Bulk edit can change the Media Type of items.

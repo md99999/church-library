@@ -5,6 +5,12 @@
  * @package ChurchLibrary
  */
 
+// The library keeps its data in its own tables (CLIB_DB::table()), so it uses
+// $wpdb directly; there is no WordPress API for custom tables. Every query is
+// prepared or built from fixed SQL. Object caching is left off on purpose:
+// loans, stock and Item IDs must always be read fresh.
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -164,7 +170,14 @@ class CLIB_Items {
 		}
 		$notices = array();
 
-		$image = self::handle_image_upload( 'clib_image' );
+		$image = self::library_image( isset( $post['media_image_id'] ) ? $post['media_image_id'] : '' );
+		if ( is_wp_error( $image ) ) {
+			$notices[] = array( 'error', $image->get_error_message() );
+			$image     = 0;
+		}
+		if ( ! $image ) {
+			$image = self::handle_image_upload( 'clib_image' );
+		}
 		if ( is_wp_error( $image ) ) {
 			$notices[] = array( 'error', $image->get_error_message() );
 			$image     = 0;
@@ -232,8 +245,8 @@ class CLIB_Items {
 		$seq = CLIB_DB::table( 'sequences' );
 		// Atomic increment: LAST_INSERT_ID(expr) is connection-scoped, so two
 		// simultaneous saves can never receive the same number.
-		$wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO $seq (prefix, next_val) VALUES (%s, 0)", $prefix ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$wpdb->query( $wpdb->prepare( "UPDATE $seq SET next_val = LAST_INSERT_ID(next_val + 1) WHERE prefix = %s", $prefix ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO $seq (prefix, next_val) VALUES (%s, 0)", $prefix ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
+		$wpdb->query( $wpdb->prepare( "UPDATE $seq SET next_val = LAST_INSERT_ID(next_val + 1) WHERE prefix = %s", $prefix ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		$n = (int) $wpdb->get_var( 'SELECT LAST_INSERT_ID()' );
 		return sprintf( '%s-%06d', $prefix, $n );
 	}
@@ -353,10 +366,10 @@ class CLIB_Items {
 		$old = $item->item_code;
 		for ( $try = 0; $try < 3; $try++ ) {
 			$code = self::next_code( $item->media_type_id );
-			if ( $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $t WHERE item_code = %s", $code ) ) ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			if ( $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $t WHERE item_code = %s", $code ) ) ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 				continue; // Number already used (e.g. sequence reset); take the next one.
 			}
-			$rows = $wpdb->query( $wpdb->prepare( "UPDATE $t SET item_code = %s, updated_at = %s, updated_by = %d WHERE id = %d AND item_code = %s", $code, CLIB_Util::now(), get_current_user_id(), (int) $id, $old ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$rows = $wpdb->query( $wpdb->prepare( "UPDATE $t SET item_code = %s, updated_at = %s, updated_by = %d WHERE id = %d AND item_code = %s", $code, CLIB_Util::now(), get_current_user_id(), (int) $id, $old ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 			if ( 1 === $rows ) {
 				self::$recoded[ (int) $id ] = array( $old, $code );
 				CLIB_Audit::log( 'item_recode', 'item', $id, $old . ' -> ' . $code );
@@ -411,7 +424,7 @@ class CLIB_Items {
 			return new WP_Error( 'clib_missing', __( 'Item not found.', 'church-library' ) );
 		}
 		$t  = CLIB_DB::table( 'items' );
-		$ok = $wpdb->query( $wpdb->prepare( "UPDATE $t SET is_archived = 0, archived_at = NULL, updated_at = %s, updated_by = %d WHERE id = %d", CLIB_Util::now(), get_current_user_id(), (int) $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$ok = $wpdb->query( $wpdb->prepare( "UPDATE $t SET is_archived = 0, archived_at = NULL, updated_at = %s, updated_by = %d WHERE id = %d", CLIB_Util::now(), get_current_user_id(), (int) $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		if ( false === $ok ) {
 			return new WP_Error( 'clib_db', __( 'The item could not be restored.', 'church-library' ) );
 		}
@@ -422,7 +435,7 @@ class CLIB_Items {
 	public static function get( $id ) {
 		global $wpdb;
 		$t = CLIB_DB::table( 'items' );
-		return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $t WHERE id = %d", $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $t WHERE id = %d", $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 	}
 
 	/** Find by item code or barcode (circulation desk, public item page). Archived items are not found. */
@@ -433,9 +446,9 @@ class CLIB_Items {
 			return null;
 		}
 		$t   = CLIB_DB::table( 'items' );
-		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $t WHERE item_code = %s AND is_archived = 0 LIMIT 1", $code ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $t WHERE item_code = %s AND is_archived = 0 LIMIT 1", $code ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		if ( ! $row ) {
-			$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $t WHERE barcode = %s AND is_archived = 0 LIMIT 1", $code ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $t WHERE barcode = %s AND is_archived = 0 LIMIT 1", $code ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		}
 		return $row;
 	}
@@ -546,17 +559,58 @@ class CLIB_Items {
 		if ( ! empty( $args['ids_only'] ) ) {
 			$limit   = max( 1, min( 100000, (int) $args['ids_only'] ) );
 			$ids_sql = "SELECT i.id FROM $items i $join WHERE $wsql ORDER BY i.id ASC LIMIT %d";
-			return array_map( 'intval', $wpdb->get_col( $wpdb->prepare( $ids_sql, array_merge( $vals, array( $limit ) ) ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			return array_map( 'intval', $wpdb->get_col( $wpdb->prepare( $ids_sql, array_merge( $vals, array( $limit ) ) ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		}
 
 		$count_sql = "SELECT COUNT(*) FROM $items i $join WHERE $wsql";
-		$total     = (int) ( $vals ? $wpdb->get_var( $wpdb->prepare( $count_sql, $vals ) ) : $wpdb->get_var( $count_sql ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$total     = (int) ( $vals ? $wpdb->get_var( $wpdb->prepare( $count_sql, $vals ) ) : $wpdb->get_var( $count_sql ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 
 		$sql  = "SELECT i.*, mt.label AS media_type_label, ch.label AS church_label, bl.label AS building_label
 			FROM $items i $join WHERE $wsql ORDER BY $orderby $order, i.id ASC LIMIT %d OFFSET %d";
-		$rows = $wpdb->get_results( $wpdb->prepare( $sql, array_merge( $vals, array( $per_page, $offset ) ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$rows = $wpdb->get_results( $wpdb->prepare( $sql, array_merge( $vals, array( $per_page, $offset ) ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 
 		return array( $rows, $total );
+	}
+
+	/**
+	 * Can the current user pick item images from the WordPress Media Library?
+	 * Follows WordPress's own permission: the Media Library needs upload_files.
+	 * Others (for example Church Librarians, who deliberately lack it) use the
+	 * checked upload field instead.
+	 */
+	public static function can_use_media_library() {
+		return current_user_can( 'clib_manage_items' ) && current_user_can( 'upload_files' );
+	}
+
+	/**
+	 * Validate an image chosen from the Media Library. The id comes from the
+	 * browser, so everything is checked again here: the user may use the
+	 * library, the id is an attachment they can read, and it is a JPG, PNG,
+	 * GIF or WebP image.
+	 *
+	 * @param mixed $raw Posted attachment id.
+	 * @return int|WP_Error Attachment id, 0 when none was chosen, or an error.
+	 */
+	public static function library_image( $raw ) {
+		if ( is_array( $raw ) || is_object( $raw ) || '' === trim( (string) $raw ) ) {
+			return 0;
+		}
+		$refused = new WP_Error( 'clib_upload', __( 'That Media Library image cannot be used. Choose a JPG, PNG, GIF or WebP image.', 'church-library' ) );
+		if ( ! preg_match( '/^[1-9][0-9]{0,19}$/', trim( (string) $raw ) ) ) {
+			return $refused;
+		}
+		$id = (int) $raw;
+		if ( $id <= 0 || ! self::can_use_media_library() ) {
+			return $refused;
+		}
+		$post = get_post( $id );
+		if ( ! $post || 'attachment' !== $post->post_type || 'trash' === $post->post_status || ! current_user_can( 'read_post', $id ) ) {
+			return $refused;
+		}
+		if ( ! wp_attachment_is_image( $id ) || ! in_array( get_post_mime_type( $id ), self::image_mimes(), true ) ) {
+			return $refused;
+		}
+		return $id;
 	}
 
 	/**

@@ -39,6 +39,18 @@ class CLIB_Health {
 	const SCAN_CACHE = 'clib_health_scan';
 	const NET_PREFIX = 'clib_health_net_';
 
+	/**
+	 * Development-only paths at the top of the plugin folder. A release zip
+	 * never contains them (.gitattributes export-ignore and tools/build-zip.php
+	 * leave them out); finding one means the repository itself was uploaded.
+	 * .github/ holds the GitHub Actions workflows (CI), which have no place on
+	 * a live site. check_dev_files() reports these, so the general scan skips them.
+	 */
+	const DEV_PATHS = array( '.github/', 'tools/', '.gitattributes', '.gitignore', '.wp-env.json', '.wp-env.override.json' );
+
+	/** Most workflow file names listed by the health check. */
+	const MAX_WORKFLOWS_LISTED = 20;
+
 	/** Limits on the file scan, so a stray node_modules cannot make it slow. */
 	const SCAN_MAX_DEPTH   = 8;
 	const SCAN_MAX_ENTRIES = 200;
@@ -123,6 +135,7 @@ class CLIB_Health {
 				self::check_folder(),
 				self::check_duplicates(),
 				self::check_git(),
+				self::check_dev_files(),
 				self::check_unexpected(),
 				self::check_guards(),
 			),
@@ -221,6 +234,24 @@ class CLIB_Health {
 			'warning',
 			__( 'This copy was installed from a git clone, so the plugin folder contains .git, the project\'s entire history. The plugin\'s .htaccess blocks it on Apache, but nginx and some hosts ignore .htaccess. Press "Run web checks" below to test whether it can be downloaded from this site. The fix is to install a release zip, or build one as README.md describes, instead of a clone. Deleting the .git folder by hand also works and does not affect the library.', 'church-library' )
 		);
+	}
+
+	/** GitHub workflows (.github/) and other development files in the plugin folder. */
+	private static function check_dev_files() {
+		$label = __( 'GitHub workflows and development files', 'church-library' );
+		$found = self::dev_files();
+		if ( ! $found ) {
+			return self::row( $label, 'ok', __( 'No .github folder (GitHub Actions workflows) or other development files in the plugin folder.', 'church-library' ) );
+		}
+		$items = $found;
+		foreach ( self::workflow_files() as $name ) {
+			$items[] = '.github/workflows/' . $name;
+		}
+		$detail = __( 'These development files are in the plugin folder but are never part of a release zip, so the repository itself was uploaded. The plugin never loads them, and its .htaccess refuses them on Apache, but nginx and some hosts ignore .htaccess. Remove them over SFTP or your host\'s file manager, or reinstall from a release zip; the library data is not affected.', 'church-library' );
+		if ( in_array( '.github/', $found, true ) ) {
+			$detail = __( 'The .github folder holds the project\'s GitHub Actions workflows (its build and test pipeline). They only run on GitHub and have no place on a live site. ', 'church-library' ) . $detail . ' ' . __( 'Press "Run web checks" below to test whether they can be downloaded from this site.', 'church-library' );
+		}
+		return self::row( $label, 'warning', $detail, $items );
 	}
 
 	private static function check_unexpected() {
@@ -461,6 +492,10 @@ class CLIB_Health {
 		if ( self::has_git() ) {
 			$rows[] = self::check_git_served();
 		}
+		$workflows = self::workflow_files();
+		if ( $workflows ) {
+			$rows[] = self::check_workflow_served( $workflows[0] );
+		}
 		$rows[] = self::check_outbound();
 		return $rows;
 	}
@@ -507,6 +542,35 @@ class CLIB_Health {
 		return self::row( $label, 'info', sprintf( __( 'The test request got an unexpected answer (HTTP %d). Remove the .git folder to be safe.', 'church-library' ), $res['code'] ) );
 	}
 
+	/**
+	 * Is a GitHub workflow file served? Only asked when one exists.
+	 *
+	 * @param string $name A file name from workflow_files() (checked there).
+	 */
+	private static function check_workflow_served( $name ) {
+		$label = __( 'GitHub workflows (.github) readable from the web', 'church-library' );
+		$res   = self::self_request( plugins_url( '.github/workflows/' . rawurlencode( $name ), CLIB_FILE ) );
+		if ( null === $res ) {
+			return self::row( $label, 'info', __( 'This site could not be reached from the server itself, so this could not be tested. Remove the .github folder to be safe.', 'church-library' ) );
+		}
+		if ( 200 === $res['code'] && '' !== trim( $res['body'] ) ) {
+			return self::row(
+				$label,
+				'error',
+				sprintf(
+					/* translators: %s: plugin folder name */
+					__( 'The GitHub workflow files can be downloaded from this site right now, which shows how the project is built and tested. Delete the .github folder from wp-content/plugins/%s, then add the nginx rules from README.md or ask your host to allow .htaccess overrides.', 'church-library' ),
+					self::folder()
+				)
+			);
+		}
+		if ( in_array( $res['code'], array( 401, 403, 404, 410 ), true ) ) {
+			return self::row( $label, 'warning', __( 'A request for a workflow file was refused, so it is not served today. Removing the .github folder is still recommended.', 'church-library' ) );
+		}
+		/* translators: %d: HTTP status code */
+		return self::row( $label, 'info', sprintf( __( 'The test request got an unexpected answer (HTTP %d). Remove the .github folder to be safe.', 'church-library' ), $res['code'] ) );
+	}
+
 	/** Can the server make outgoing https requests (needed by the lookup)? Asks api.wordpress.org, which WordPress already contacts. */
 	private static function check_outbound() {
 		$label = __( 'Outgoing https requests', 'church-library' );
@@ -539,7 +603,7 @@ class CLIB_Health {
 				'timeout'             => 5,
 				'redirection'         => 3, // Follow http -> https so a redirect does not look like a refusal.
 				'limit_response_size' => 2048,
-				'sslverify'           => apply_filters( 'https_local_ssl_verify', false ), // WordPress core's own setting for loopback requests.
+				'sslverify'           => apply_filters( 'https_local_ssl_verify', false ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core's own filter for loopback requests.
 				'user-agent'          => 'ChurchLibrary/' . CLIB_VERSION . ' health-check',
 				'headers'             => array( 'Cache-Control' => 'no-cache' ),
 			)
@@ -559,6 +623,51 @@ class CLIB_Health {
 
 	private static function has_git() {
 		return file_exists( CLIB_DIR . '.git' );
+	}
+
+	/**
+	 * DEV_PATHS present at the top of the plugin folder. Links count as present
+	 * and are never followed.
+	 *
+	 * @return array Paths, folders with a trailing slash.
+	 */
+	public static function dev_files() {
+		$found = array();
+		foreach ( self::DEV_PATHS as $rel ) {
+			$path = CLIB_DIR . rtrim( $rel, '/' );
+			if ( is_link( $path ) || file_exists( $path ) ) {
+				$found[] = $rel;
+			}
+		}
+		return $found;
+	}
+
+	/**
+	 * Workflow file names in .github/workflows (.yml / .yaml only, plain names,
+	 * at most MAX_WORKFLOWS_LISTED). Empty when the folder is absent or a link.
+	 *
+	 * @return array File names, sorted.
+	 */
+	public static function workflow_files() {
+		$dir = CLIB_DIR . '.github/workflows';
+		if ( is_link( CLIB_DIR . '.github' ) || is_link( $dir ) || ! is_dir( $dir ) ) {
+			return array();
+		}
+		$entries = scandir( $dir );
+		if ( ! is_array( $entries ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( $entries as $entry ) {
+			if ( preg_match( '/^[A-Za-z0-9._-]{1,100}\.ya?ml$/', $entry ) && '.' !== $entry[0] && is_file( $dir . '/' . $entry ) && ! is_link( $dir . '/' . $entry ) ) {
+				$out[] = $entry;
+				if ( count( $out ) >= self::MAX_WORKFLOWS_LISTED ) {
+					break;
+				}
+			}
+		}
+		sort( $out );
+		return $out;
 	}
 
 	/** Other folders in wp-content/plugins holding this plugin's main file. */
@@ -675,6 +784,9 @@ class CLIB_Health {
 			if ( '' === $prefix && '.git' === $entry ) {
 				continue; // check_git() reports it, with more to say.
 			}
+			if ( '' === $prefix && ( in_array( $entry, self::DEV_PATHS, true ) || in_array( $entry . '/', self::DEV_PATHS, true ) ) ) {
+				continue; // check_dev_files() reports these.
+			}
 			$path = $dir . DIRECTORY_SEPARATOR . $entry;
 			$rel  = $prefix . $entry;
 			$real = realpath( $path );
@@ -725,7 +837,7 @@ class CLIB_Health {
 			return; // The settings page shows the full health check.
 		}
 		$issues = array();
-		foreach ( array( self::check_folder(), self::check_duplicates(), self::check_git() ) as $r ) {
+		foreach ( array( self::check_folder(), self::check_duplicates(), self::check_git(), self::check_dev_files() ) as $r ) {
 			if ( in_array( $r['status'], array( 'warning', 'error' ), true ) ) {
 				$issues[] = $r;
 			}

@@ -145,6 +145,63 @@
 		filterRooms();
 	});
 
+	/* Item image from the WordPress Media Library (only shown to users with
+	 * upload_files; the server checks the chosen id again on save). */
+	var mediaId = document.getElementById('clib-media-image-id');
+	var mediaBtn = document.getElementById('clib-media-pick');
+	var imageFile = document.getElementById('clib-image-file');
+	var mediaFrame = null;
+	var mediaMimes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+	function clearMediaPick() {
+		if (mediaId) { mediaId.value = ''; }
+	}
+	function showPreview(src, note) {
+		var prev = document.getElementById('clib-cover-preview');
+		if (!prev) { return; }
+		prev.textContent = '';
+		if (src) { prev.appendChild(el('img', { src: src, alt: '' })); }
+		if (note) { prev.appendChild(el('p', { 'class': 'description' }, note)); }
+	}
+	if (mediaBtn && mediaId && window.wp && wp.media) {
+		mediaBtn.addEventListener('click', function (e) {
+			e.preventDefault();
+			if (!mediaFrame) {
+				mediaFrame = wp.media({
+					title: t.mediaTitle || '',
+					button: { text: t.mediaButton || '' },
+					library: { type: mediaMimes },
+					multiple: false
+				});
+				mediaFrame.on('select', function () {
+					var a = mediaFrame.state().get('selection').first();
+					a = a ? a.toJSON() : null;
+					var id = a ? parseInt(a.id, 10) : 0;
+					if (!a || !(id > 0) || mediaMimes.indexOf(String(a.mime || '')) === -1) {
+						clearMediaPick();
+						showPreview('', t.mediaBadType || '');
+						return;
+					}
+					mediaId.value = String(id);
+					if (imageFile) { imageFile.value = ''; }
+					var prov = document.getElementById('clib-cover-provider');
+					var ref = document.getElementById('clib-cover-ref');
+					if (prov) { prov.value = ''; }
+					if (ref) { ref.value = ''; }
+					var src = (a.sizes && a.sizes.thumbnail && a.sizes.thumbnail.url) || a.url || '';
+					showPreview(/^https?:\/\//.test(src) ? src : '', t.mediaChosen || '');
+				});
+			}
+			mediaFrame.open();
+		});
+	} else if (mediaBtn) {
+		mediaBtn.hidden = true;
+	}
+	if (imageFile) {
+		imageFile.addEventListener('change', function () {
+			if (imageFile.value) { clearMediaPick(); }
+		});
+	}
+
 	/* Title / ISBN lookup. */
 	var box = document.getElementById('clib-lookup-results');
 	function setField(id, value) {
@@ -169,6 +226,7 @@
 		if (prov && ref) {
 			prov.value = r.cover_ref ? r.provider : '';
 			ref.value = r.cover_ref || '';
+			if (r.cover_ref) { clearMediaPick(); }
 		}
 		if (prev && r.cover_ref && r.cover_thumb && /^https:\/\//.test(r.cover_thumb)) {
 			prev.textContent = '';

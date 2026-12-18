@@ -5,6 +5,12 @@
  * @package ChurchLibrary
  */
 
+// The library keeps its data in its own tables (CLIB_DB::table()), so it uses
+// $wpdb directly; there is no WordPress API for custom tables. Every query is
+// prepared or built from fixed SQL. Object caching is left off on purpose:
+// loans, stock and Item IDs must always be read fresh.
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -103,7 +109,7 @@ class CLIB_Import {
 	private static function find_building( $label, $church_id ) {
 		global $wpdb;
 		$t = CLIB_DB::table( 'lov' );
-		return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $t WHERE list_type = 'building' AND label = %s ORDER BY (parent_id = %d) DESC, parent_id IS NULL DESC LIMIT 1", $label, (int) $church_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $t WHERE list_type = 'building' AND label = %s ORDER BY (parent_id = %d) DESC, parent_id IS NULL DESC LIMIT 1", $label, (int) $church_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 	}
 
 	/**
@@ -152,8 +158,9 @@ class CLIB_Import {
 		if ( (int) $file['size'] <= 0 || (int) $file['size'] > self::MAX_BYTES ) {
 			return new WP_Error( 'clib_import', __( 'CSV files must be 5 MB or smaller.', 'church-library' ) );
 		}
-		$name = isset( $file['name'] ) ? (string) $file['name'] : '';
-		if ( 'csv' !== strtolower( pathinfo( $name, PATHINFO_EXTENSION ) ) ) {
+		$name  = isset( $file['name'] ) ? (string) $file['name'] : '';
+		$check = wp_check_filetype( $name, array( 'csv' => 'text/csv' ) ); // WordPress's own file type check, limited to CSV.
+		if ( 'csv' !== $check['ext'] || 'csv' !== strtolower( pathinfo( $name, PATHINFO_EXTENSION ) ) ) {
 			return new WP_Error( 'clib_import', __( 'Only .csv files can be imported. In Excel use File > Save As > CSV UTF-8.', 'church-library' ) );
 		}
 		// Reject binary content (e.g. an .xlsx renamed to .csv).
@@ -258,7 +265,7 @@ class CLIB_Import {
 			$code = CLIB_Util::token( trim( $raw['item_code'] ), 32 );
 			if ( '' !== $code ) {
 				$items    = CLIB_DB::table( 'items' );
-				$existing = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $items WHERE item_code = %s", $code ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $items is a fixed table name.
+				$existing = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $items WHERE item_code = %s", $code ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $items is a fixed table name.
 			}
 		}
 
@@ -386,9 +393,9 @@ class CLIB_Import {
 		if ( ! empty( $defaults['skip_dupes'] ) ) {
 			$t = CLIB_DB::table( 'items' );
 			if ( '' !== $data['barcode'] ) {
-				$dupe = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $t WHERE barcode = %s LIMIT 1", $data['barcode'] ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$dupe = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $t WHERE barcode = %s LIMIT 1", $data['barcode'] ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 			} else {
-				$dupe = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $t WHERE title = %s AND creator = %s LIMIT 1", $data['title'], $data['creator'] ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$dupe = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $t WHERE title = %s AND creator = %s LIMIT 1", $data['title'], $data['creator'] ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 			}
 			if ( $dupe ) {
 				return 'dupe';

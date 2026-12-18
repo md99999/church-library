@@ -7,6 +7,12 @@
  * @package ChurchLibrary
  */
 
+// The library keeps its data in its own tables (CLIB_DB::table()), so it uses
+// $wpdb directly; there is no WordPress API for custom tables. Every query is
+// prepared or built from fixed SQL. Object caching is left off on purpose:
+// loans, stock and Item IDs must always be read fresh.
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -275,7 +281,7 @@ class CLIB_DB {
 			global $wpdb;
 			$items = self::table( 'items' );
 			$lov   = self::table( 'lov' );
-			$pairs = $wpdb->get_results( "SELECT DISTINCT TRIM(i.room) AS room, b.id AS building_id FROM $items i LEFT JOIN $lov b ON b.id = i.building_id AND b.list_type = 'building' WHERE TRIM(i.room) <> '' ORDER BY room LIMIT 2000" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$pairs = $wpdb->get_results( "SELECT DISTINCT TRIM(i.room) AS room, b.id AS building_id FROM $items i LEFT JOIN $lov b ON b.id = i.building_id AND b.list_type = 'building' WHERE TRIM(i.room) <> '' ORDER BY room LIMIT 2000" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 			$order = 10;
 			foreach ( (array) $pairs as $p ) {
 				$label = CLIB_Util::cap( sanitize_text_field( (string) $p->room ), 100 );
@@ -363,7 +369,7 @@ HTACCESS;
 	public static function drop_all() {
 		global $wpdb;
 		foreach ( array( 'items', 'loans', 'lov', 'sequences', 'audit' ) as $t ) {
-			$wpdb->query( 'DROP TABLE IF EXISTS ' . self::table( $t ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- fixed table names.
+			$wpdb->query( 'DROP TABLE IF EXISTS ' . self::table( $t ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.DirectDatabaseQuery.SchemaChange -- fixed table names; uninstall with the admin's opt-in.
 		}
 	}
 }

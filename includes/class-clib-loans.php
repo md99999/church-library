@@ -5,6 +5,12 @@
  * @package ChurchLibrary
  */
 
+// The library keeps its data in its own tables (CLIB_DB::table()), so it uses
+// $wpdb directly; there is no WordPress API for custom tables. Every query is
+// prepared or built from fixed SQL. Object caching is left off on purpose:
+// loans, stock and Item IDs must always be read fresh.
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -14,25 +20,25 @@ class CLIB_Loans {
 	public static function active_count( $item_id ) {
 		global $wpdb;
 		$t = CLIB_DB::table( 'loans' );
-		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $t WHERE item_id = %d AND returned_at IS NULL", $item_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $t WHERE item_id = %d AND returned_at IS NULL", $item_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 	}
 
 	public static function active_for_item( $item_id ) {
 		global $wpdb;
 		$t = CLIB_DB::table( 'loans' );
-		return $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE item_id = %d AND returned_at IS NULL ORDER BY checked_out_at", $item_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE item_id = %d AND returned_at IS NULL ORDER BY checked_out_at", $item_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 	}
 
 	public static function history_for_item( $item_id, $limit = 50 ) {
 		global $wpdb;
 		$t = CLIB_DB::table( 'loans' );
-		return $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE item_id = %d ORDER BY checked_out_at DESC LIMIT %d", $item_id, $limit ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE item_id = %d ORDER BY checked_out_at DESC LIMIT %d", $item_id, $limit ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 	}
 
 	public static function get( $loan_id ) {
 		global $wpdb;
 		$t = CLIB_DB::table( 'loans' );
-		return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $t WHERE id = %d", $loan_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $t WHERE id = %d", $loan_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 	}
 
 	/** Active loans with item info, optionally overdue only. */
@@ -48,7 +54,7 @@ class CLIB_Loans {
 			$sql .= $wpdb->prepare( ' AND l.due_date IS NOT NULL AND l.due_date < %s', current_time( 'Y-m-d' ) );
 		}
 		$sql .= ' ORDER BY l.due_date IS NULL, l.due_date ASC, l.checked_out_at ASC';
-		return $wpdb->get_results( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		return $wpdb->get_results( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 	}
 
 	/** Loans linked to a site account (current and past). */
@@ -56,7 +62,7 @@ class CLIB_Loans {
 		global $wpdb;
 		$l = CLIB_DB::table( 'loans' );
 		$i = CLIB_DB::table( 'items' );
-		return $wpdb->get_results( $wpdb->prepare( "SELECT l.*, i.item_code, i.title FROM $l l JOIN $i i ON i.id = l.item_id WHERE l.borrower_user_id = %d ORDER BY l.returned_at IS NULL DESC, l.checked_out_at DESC LIMIT %d", $user_id, $limit ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return $wpdb->get_results( $wpdb->prepare( "SELECT l.*, i.item_code, i.title FROM $l l JOIN $i i ON i.id = l.item_id WHERE l.borrower_user_id = %d ORDER BY l.returned_at IS NULL DESC, l.checked_out_at DESC LIMIT %d", $user_id, $limit ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 	}
 
 	/**
@@ -119,8 +125,8 @@ class CLIB_Loans {
 		$items = CLIB_DB::table( 'items' );
 		$loans = CLIB_DB::table( 'loans' );
 		$wpdb->query( 'START TRANSACTION' );
-		$wpdb->get_var( $wpdb->prepare( "SELECT id FROM $items WHERE id = %d FOR UPDATE", $item_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$out = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $loans WHERE item_id = %d AND returned_at IS NULL", $item_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$wpdb->get_var( $wpdb->prepare( "SELECT id FROM $items WHERE id = %d FOR UPDATE", $item_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
+		$out = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $loans WHERE item_id = %d AND returned_at IS NULL", $item_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 		if ( $out >= (int) $item->copies ) {
 			$wpdb->query( 'ROLLBACK' );
 			return new WP_Error( 'clib_none_left', __( 'All copies of this item are already checked out.', 'church-library' ) );
@@ -166,7 +172,7 @@ class CLIB_Loans {
 		}
 		$condition = CLIB_Util::enum( isset( $raw['return_condition'] ) ? $raw['return_condition'] : '', array_map( 'strval', array_keys( CLIB_Util::condition_labels() ) ), '' );
 		$loans     = CLIB_DB::table( 'loans' );
-		$updated   = $wpdb->query(
+		$updated   = $wpdb->query( // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter
 			$wpdb->prepare(
 				"UPDATE $loans SET returned_at = %s, returned_to = %d, return_condition = %s, return_notes = %s WHERE id = %d AND returned_at IS NULL", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $loans is a fixed table name.
 				CLIB_Util::now(),

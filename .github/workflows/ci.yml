@@ -107,6 +107,11 @@ jobs:
           # The per-folder .htaccess files are a deliberate defence (deny direct
           # requests on Apache). Plugin Check reports every hidden file as an
           # error because WordPress.org does not host them; this plugin is not
-          # distributed there, so only that code is ignored. Every other check
-          # still runs, and warnings are shown as annotations on the PR.
-          ignore-codes: hidden_files
+          # distributed there, so that code is ignored. Every other check still
+          # runs. Errors and warnings are both expected to be zero; warnings are
+          # shown as annotations on the PR.
+          # USER.md is the in-dashboard User Guide (Library > User Guide), so it
+          # ships on purpose; the root-markdown rule is also a WordPress.org one.
+          ignore-codes: |
+            hidden_files
+            unexpected_markdown_file
