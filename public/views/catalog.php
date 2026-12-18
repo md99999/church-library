@@ -67,7 +67,8 @@ if ( '' !== $clib_code ) :
 	if ( $clib_staff ) {
 		$clib_fields[ __( 'Barcode', 'church-library' ) ] = $clib_item->barcode;
 	}
-	if ( CLIB_Perms::can_see_borrowers() && $clib_active ) {
+	$clib_borrow = CLIB_Perms::can_see_borrowers(); // Who borrowed what: Administrators and Church Librarians only.
+	if ( $clib_borrow && $clib_active ) {
 		$clib_fields[ __( 'Checked Out By', 'church-library' ) ] = implode( ', ', wp_list_pluck( $clib_active, 'borrower_name' ) );
 	}
 	?>
@@ -107,7 +108,7 @@ if ( '' !== $clib_code ) :
 			<tr><th scope="row"><?php echo esc_html( $clib_label ); ?></th><td><?php echo esc_html( $clib_value ); ?></td></tr>
 		<?php endforeach; ?>
 	</table>
-	<?php if ( $clib_staff && $clib_active ) : ?>
+	<?php if ( $clib_staff && $clib_borrow && $clib_active ) : ?>
 		<h3><?php esc_html_e( 'Checked out now', 'church-library' ); ?></h3>
 		<table class="clib-table">
 			<thead><tr><th><?php esc_html_e( 'Borrower', 'church-library' ); ?></th><th><?php esc_html_e( 'Contact', 'church-library' ); ?></th><th><?php esc_html_e( 'Due', 'church-library' ); ?></th></tr></thead>

@@ -13,8 +13,9 @@ $clib_prefill = CLIB_Util::token( CLIB_Util::get( 'item' ), 64 );
 $clib_item    = '' !== $clib_prefill ? CLIB_Items::find_by_code( $clib_prefill ) : null;
 $clib_loans   = $clib_item ? CLIB_Loans::active_for_item( $clib_item->id ) : array();
 $clib_today   = current_time( 'Y-m-d' );
+$clib_borrow  = CLIB_Perms::can_see_borrowers(); // Administrators and Church Librarians only.
 ?>
-<p><?php esc_html_e( 'Scan or type the Item ID or barcode of the returned item. If several copies are out, pick the right borrower from the list.', 'church-library' ); ?></p>
+<p><?php esc_html_e( 'Scan or type the Item ID or barcode of the returned item. If several copies are out, pick the right copy from the list.', 'church-library' ); ?></p>
 
 <?php echo CLIB_Public::form_open( 'checkin', 'class="clib-form"' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 	<input type="hidden" name="return" value="checkin">
@@ -58,7 +59,9 @@ $clib_list = $clib_item ? array_map(
 	<table class="clib-table">
 		<thead><tr>
 			<th><?php esc_html_e( 'Item', 'church-library' ); ?></th>
-			<th><?php esc_html_e( 'Checked Out By', 'church-library' ); ?></th>
+			<?php if ( $clib_borrow ) : ?>
+				<th><?php esc_html_e( 'Checked Out By', 'church-library' ); ?></th>
+			<?php endif; ?>
 			<th><?php esc_html_e( 'Due', 'church-library' ); ?></th>
 			<th></th>
 		</tr></thead>
@@ -67,7 +70,9 @@ $clib_list = $clib_item ? array_map(
 			<?php $clib_over = $clib_l->due_date && $clib_l->due_date < $clib_today; ?>
 			<tr class="<?php echo $clib_over ? 'clib-overdue' : ''; ?>">
 				<td><a href="<?php echo esc_url( CLIB_Pages::url( 'catalog', array( 'clib_item' => $clib_l->item_code ) ) ); ?>"><?php echo esc_html( $clib_l->title ); ?></a><br><small><?php echo esc_html( $clib_l->item_code ); ?></small></td>
-				<td><?php echo esc_html( $clib_l->borrower_name ); ?><?php echo trim( $clib_l->borrower_email . ' ' . $clib_l->borrower_contact ) ? '<br><small>' . esc_html( trim( $clib_l->borrower_email . ' ' . $clib_l->borrower_contact ) ) . '</small>' : ''; ?></td>
+				<?php if ( $clib_borrow ) : ?>
+					<td><?php echo esc_html( $clib_l->borrower_name ); ?><?php echo trim( $clib_l->borrower_email . ' ' . $clib_l->borrower_contact ) ? '<br><small>' . esc_html( trim( $clib_l->borrower_email . ' ' . $clib_l->borrower_contact ) ) . '</small>' : ''; ?></td>
+				<?php endif; ?>
 				<td><?php echo esc_html( CLIB_Util::fmt_date( $clib_l->due_date ) ); ?><?php echo $clib_over ? ' <strong>' . esc_html__( 'Overdue', 'church-library' ) . '</strong>' : ''; ?></td>
 				<td>
 					<?php echo CLIB_Public::form_open( 'checkin' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>

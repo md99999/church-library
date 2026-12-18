@@ -58,7 +58,7 @@ What you can see and do depends on your role on the website. An administrator ca
 
 Some information is for the library team only:
 
-- **Borrower names** are shown only to people who can check items out (unless an administrator turns on *Borrower names* in settings). Visitors never see them.
+- **Who borrowed what** (borrower names, email, phone and loan history) is shown only to **Administrators** and **Church Librarians**. Other roles that are allowed to check items in and out or run reports can still do so, but the borrower columns are left out for them, on screen and in CSV exports. Visitors never see them. This cannot be changed in settings.
 - **Barcode, cost, acquired date, notes and inventory notes** are shown only to people who can check out, edit items or run reports.
 - **Building and room** are shown only to logged-in users. Visitors see the church and Location ID, but not which building or room an item is kept in.
 
@@ -111,7 +111,7 @@ If an item has several copies, it stays *Checked In* until the last copy goes ou
 1. Open **Library - Check In**.
 2. Scan or type the Item ID.
 3. If the condition has changed, choose the new **condition**, and add a note if anything is damaged or missing.
-4. Press **Check In**. If more than one copy is out, the page lists each borrower: press **Check In** next to the right one.
+4. Press **Check In**. If more than one copy is out, the page lists each copy (with the borrower, for Administrators and Church Librarians): press **Check In** next to the right one.
 5. Put the item back at the location shown on its catalog page.
 
 The bottom of the Check In page always lists everything that is currently out, with **overdue** items highlighted.
@@ -267,7 +267,7 @@ Deactivating or deleting the plugin **keeps** all library data in the database, 
 
 ## 13. Keeping the library safe and private
 
-- **Keep borrower details private.** Names and contact details are shown to the library team so you can follow up loans. Don't share them, print them on public notices or copy them elsewhere.
+- **Keep borrower details private.** Names and contact details are shown only to Administrators and Church Librarians so they can follow up loans. Don't share them, print them on public notices or copy them elsewhere.
 - **Log out** on shared computers, especially at the library desk.
 - **Give people the lowest role they need.** Volunteers who only check items in and out don't need to be editors. People who run the library should be **Church Librarians**, not Editors or Administrators: they get every library screen and nothing else on the website.
 - **Use strong, unique passwords** for website accounts, and turn on two-factor sign-in if your site offers it.

@@ -3,7 +3,7 @@ Tags: library, catalog, church, lending, inventory
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.5.4
+Stable tag: 1.5.5
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -30,6 +30,10 @@ The full documentation is in README.md and the User Guide (USER.md, also under L
 4. Go to Library > Settings to choose whether the catalog is public and to adjust role permissions.
 
 == Changelog ==
+
+= 1.5.5 =
+* Borrower names, email, contact and loan history are shown only to Administrators and Church Librarians, on every screen, report and CSV export.
+* The optional "Borrower names" setting for view-only users is removed.
 
 = 1.5.4 =
 * WordPress Plugin Check and the PHP tests run on every change.

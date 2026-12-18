@@ -28,7 +28,6 @@ class CLIB_Settings {
 			'discogs_key'      => '',
 			'discogs_secret'   => '',
 			'full_width'       => 1,  // Library pages without the theme sidebar.
-			'show_borrowers'   => 0,  // Show "checked out by" names to view-only users.
 			'uninstall_delete' => 0,  // Drop tables on uninstall.
 			'catalog_page_id'  => 0,
 		);
@@ -43,8 +42,13 @@ class CLIB_Settings {
 		}
 	}
 
-	/** Settings of sources that were removed (TMDB, dropped in 1.3.2). Never read; purged on upgrade. */
-	const REMOVED_KEYS = array( 'tmdb_token', 'tmdb_key' );
+	/**
+	 * Settings that were removed. Never read; purged on upgrade.
+	 * - tmdb_token, tmdb_key: TMDB source, dropped in 1.3.2.
+	 * - show_borrowers: let view-only users see borrower names, dropped in
+	 *   1.5.5 (only Administrators and Church Librarians see borrowers now).
+	 */
+	const REMOVED_KEYS = array( 'tmdb_token', 'tmdb_key', 'show_borrowers' );
 
 	public static function all() {
 		$opt = get_option( self::OPTION );
@@ -179,7 +183,6 @@ class CLIB_Settings {
 
 		$out['public_access']    = empty( $raw['public_access'] ) ? 0 : 1;
 		$out['lookup_enabled']   = empty( $raw['lookup_enabled'] ) ? 0 : 1;
-		$out['show_borrowers']   = empty( $raw['show_borrowers'] ) ? 0 : 1;
 		$out['full_width']       = empty( $raw['full_width'] ) ? 0 : 1;
 		$out['uninstall_delete'] = empty( $raw['uninstall_delete'] ) ? 0 : 1;
 		$out['loan_days']        = CLIB_Util::int( isset( $raw['loan_days'] ) ? $raw['loan_days'] : 21, 1, 365 );

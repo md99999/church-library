@@ -19,6 +19,7 @@ if ( ! $clib_item || ( (int) $clib_item->is_archived && ! current_user_can( 'cli
 $clib_active    = CLIB_Loans::active_for_item( $clib_item->id );
 $clib_available = max( 0, (int) $clib_item->copies - count( $clib_active ) );
 $clib_staff     = current_user_can( 'clib_circulate' );
+$clib_borrow    = CLIB_Perms::can_see_borrowers(); // Administrators and Church Librarians only.
 $clib_today     = current_time( 'Y-m-d' );
 $clib_fields    = array(
 	__( 'Item ID', 'church-library' )           => $clib_item->item_code,
@@ -50,7 +51,7 @@ $clib_staff_data = CLIB_Perms::can_see_staff_fields();
 if ( ! $clib_staff_data ) {
 	unset( $clib_fields[ __( 'Barcode', 'church-library' ) ], $clib_fields[ __( 'Cost', 'church-library' ) ], $clib_fields[ __( 'Acquired', 'church-library' ) ] );
 }
-if ( CLIB_Perms::can_see_borrowers() && $clib_active ) {
+if ( $clib_borrow && $clib_active ) {
 	$clib_fields[ __( 'Checked Out By', 'church-library' ) ] = implode( ', ', wp_list_pluck( $clib_active, 'borrower_name' ) );
 }
 ?>
@@ -104,8 +105,10 @@ if ( CLIB_Perms::can_see_borrowers() && $clib_active ) {
 			<?php else : ?>
 				<table class="widefat striped">
 					<thead><tr>
-						<th><?php esc_html_e( 'Borrower', 'church-library' ); ?></th>
-						<th><?php esc_html_e( 'Contact', 'church-library' ); ?></th>
+						<?php if ( $clib_borrow ) : ?>
+							<th><?php esc_html_e( 'Borrower', 'church-library' ); ?></th>
+							<th><?php esc_html_e( 'Contact', 'church-library' ); ?></th>
+						<?php endif; ?>
 						<th><?php esc_html_e( 'Checked Out', 'church-library' ); ?></th>
 						<th><?php esc_html_e( 'Due', 'church-library' ); ?></th>
 						<th><?php esc_html_e( 'Check In', 'church-library' ); ?></th>
@@ -113,8 +116,10 @@ if ( CLIB_Perms::can_see_borrowers() && $clib_active ) {
 					<tbody>
 					<?php foreach ( $clib_active as $clib_loan ) : ?>
 						<tr class="<?php echo ( $clib_loan->due_date && $clib_loan->due_date < $clib_today ) ? 'clib-overdue' : ''; ?>">
-							<td><?php echo esc_html( $clib_loan->borrower_name ); ?></td>
-							<td><?php echo esc_html( trim( $clib_loan->borrower_email . ' ' . $clib_loan->borrower_contact ) ); ?></td>
+							<?php if ( $clib_borrow ) : ?>
+								<td><?php echo esc_html( $clib_loan->borrower_name ); ?></td>
+								<td><?php echo esc_html( trim( $clib_loan->borrower_email . ' ' . $clib_loan->borrower_contact ) ); ?></td>
+							<?php endif; ?>
 							<td><?php echo esc_html( CLIB_Util::fmt_date( $clib_loan->checked_out_at ) ); ?></td>
 							<td><?php echo esc_html( CLIB_Util::fmt_date( $clib_loan->due_date ) ); ?></td>
 							<td>
@@ -153,7 +158,9 @@ if ( CLIB_Perms::can_see_borrowers() && $clib_active ) {
 			<?php else : ?>
 				<table class="widefat striped">
 					<thead><tr>
-						<th><?php esc_html_e( 'Borrower', 'church-library' ); ?></th>
+						<?php if ( $clib_borrow ) : ?>
+							<th><?php esc_html_e( 'Borrower', 'church-library' ); ?></th>
+						<?php endif; ?>
 						<th><?php esc_html_e( 'Checked Out', 'church-library' ); ?></th>
 						<th><?php esc_html_e( 'Due', 'church-library' ); ?></th>
 						<th><?php esc_html_e( 'Returned', 'church-library' ); ?></th>
@@ -162,7 +169,9 @@ if ( CLIB_Perms::can_see_borrowers() && $clib_active ) {
 					<tbody>
 					<?php foreach ( $clib_hist as $clib_h ) : ?>
 						<tr>
-							<td><?php echo esc_html( $clib_h->borrower_name ); ?></td>
+							<?php if ( $clib_borrow ) : ?>
+								<td><?php echo esc_html( $clib_h->borrower_name ); ?></td>
+							<?php endif; ?>
 							<td><?php echo esc_html( CLIB_Util::fmt_date( $clib_h->checked_out_at ) ); ?></td>
 							<td><?php echo esc_html( CLIB_Util::fmt_date( $clib_h->due_date ) ); ?></td>
 							<td><?php echo esc_html( $clib_h->returned_at ? CLIB_Util::fmt_date( $clib_h->returned_at ) : __( 'Out', 'church-library' ) ); ?></td>

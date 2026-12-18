@@ -237,8 +237,30 @@ class CLIB_Perms {
 		return is_user_logged_in() && ( current_user_can( 'clib_circulate' ) || current_user_can( 'clib_manage_items' ) || current_user_can( 'clib_reports' ) );
 	}
 
-	/** Can the current visitor see borrower names? */
+	/**
+	 * Can the current user see who borrowed what (borrower name, email,
+	 * contact and loan history)?
+	 *
+	 * Borrower identity is personal data and is limited to two kinds of
+	 * account, whatever the permission matrix says:
+	 * - administrators (manage_options), and
+	 * - members of the Church Librarian role.
+	 *
+	 * This is deliberately not a matrix capability, so it cannot be granted to
+	 * Editor, Author, Contributor or Subscriber by mistake. Those roles can
+	 * still check items in and out and run reports if the matrix allows, but
+	 * borrower columns are left out for them. Guests never qualify.
+	 *
+	 * @return bool
+	 */
 	public static function can_see_borrowers() {
-		return current_user_can( 'clib_circulate' ) || ( CLIB_Settings::get( 'show_borrowers' ) && is_user_logged_in() && current_user_can( 'clib_view' ) );
+		if ( ! is_user_logged_in() ) {
+			return false;
+		}
+		if ( current_user_can( 'manage_options' ) ) {
+			return true;
+		}
+		$user = wp_get_current_user();
+		return ( $user instanceof WP_User ) && in_array( self::ROLE, (array) $user->roles, true );
 	}
 }
