@@ -3,7 +3,7 @@ Tags: library, catalog, church, lending, inventory
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.5.5
+Stable tag: 1.5.6
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -30,6 +30,11 @@ The full documentation is in README.md and the User Guide (USER.md, also under L
 4. Go to Library > Settings to choose whether the catalog is public and to adjust role permissions.
 
 == Changelog ==
+
+= 1.5.6 =
+* Every restricted action checks the WordPress capability in the code that performs it, not only in the form handler: saving, archiving, restoring and deleting items, check out and check in, image uploads and cover downloads, Data Tools fixes and merges, bulk edits, list-of-values changes, settings, the permission matrix, and CSV downloads.
+* CSV import: saving rows now also needs "Add & edit items", and "Add unknown classifications" needs "Manage lists of values". A preview still needs only "Import / export CSV".
+* New capability test that fails if a request handler or an action loses its check.
 
 = 1.5.5 =
 * Borrower names, email, contact and loan history are shown only to Administrators and Church Librarians, on every screen, report and CSV export.

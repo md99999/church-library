@@ -175,7 +175,16 @@ class CLIB_Test_Bulk_WPDB extends CLIB_Test_WPDB {
 
 // CLIB_Items is the real class (loaded by bootstrap.php), so the real Item ID code runs.
 
+function current_user_can( $cap ) {
+	return in_array( $cap, $GLOBALS['clib_test_caps'], true );
+}
+
+require dirname( __DIR__, 2 ) . '/includes/class-clib-perms.php';
 require dirname( __DIR__, 2 ) . '/includes/class-clib-bulk.php';
+
+// A signed-in user who may bulk edit (CLIB_Bulk checks it itself; see capability-checks-test.php).
+$GLOBALS['clib_test_user'] = 5;
+$GLOBALS['clib_test_caps'] = array( 'clib_view', 'clib_bulk_edit' );
 
 function clib_reset_items() {
 	$db        = new CLIB_Test_Bulk_WPDB();
@@ -222,6 +231,19 @@ list( $moving, $music ) = CLIB_Bulk::media_counts( $req );
 clib_check( 2 === $moving && 0 === $music, 'counts: 2 moving, none music' );
 $desc = implode( ' | ', CLIB_Bulk::describe( $req ) );
 clib_check( false !== strpos( $desc, 'Media Type → DVD (2 items change type and get new Item IDs)' ), 'describe names the type and count' );
+
+/* ------------------------------------------------ Permission enforced inside CLIB_Bulk. */
+
+$db                        = clib_reset_items();
+$GLOBALS['clib_test_caps'] = array( 'clib_view', 'clib_manage_items' ); // Everything but bulk edit.
+$r                         = CLIB_Bulk::prepare( array( 'bulk_scope' => 'selected', 'ids' => array( '10' ), 'bulk_media' => '2' ) );
+clib_check( is_wp_error( $r ), 'prepare refused without clib_bulk_edit' );
+$GLOBALS['clib_test_caps'] = array( 'clib_view', 'clib_bulk_edit' );
+$token                     = CLIB_Bulk::prepare( array( 'bulk_scope' => 'selected', 'ids' => array( '10' ), 'bulk_media' => '2' ) );
+$GLOBALS['clib_test_caps'] = array( 'clib_view' ); // Capability removed between the two steps.
+$r                         = CLIB_Bulk::apply( $token );
+clib_check( is_wp_error( $r ) && 'BOOK-000001' === $db->items[10]['item_code'] && ! in_array( 'START TRANSACTION', $db->log, true ), 'apply refused without clib_bulk_edit, nothing changed' );
+$GLOBALS['clib_test_caps'] = array( 'clib_view', 'clib_bulk_edit' );
 
 /* ------------------------------------------------ Apply. */
 

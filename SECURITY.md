@@ -31,7 +31,7 @@ Only the latest release receives security fixes. Please update before reporting,
 
 ## How the plugin handles input
 
-The approach is summarised in the *Security* section of [README.md](README.md#security): prepared SQL with whitelisted identifiers, action-bound nonces plus capability checks on every state-changing request, sanitising and length-limiting all input, escaping all output, re-encoding uploaded images, CSV formula neutralising, and https-only outbound requests to fixed, allow-listed hosts. That list is what to check, not a claim that the code is flawless.
+The approach is summarised in the *Security* section of [README.md](README.md#security): prepared SQL with whitelisted identifiers, action-bound nonces (CSRF only) plus capability checks on every state-changing request, repeated inside the code that performs each restricted action, sanitising and length-limiting all input, escaping all output, re-encoding uploaded images, CSV formula neutralising, and https-only outbound requests to fixed, allow-listed hosts. That list is what to check, not a claim that the code is flawless.
 
 ## If you deploy from a git clone or a GitHub "Download ZIP"
 

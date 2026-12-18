@@ -394,6 +394,10 @@ class CLIB_Lookup {
 
 	/** Sideload a cover chosen from lookup results. Returns attachment id, 0 or WP_Error. */
 	public static function import_cover( $provider_id, $cover_ref, $title ) {
+		$allowed = CLIB_Perms::require_caps( 'clib_manage_items' ); // Enforced here, not only by the caller.
+		if ( is_wp_error( $allowed ) ) {
+			return $allowed;
+		}
 		if ( ! CLIB_Settings::get( 'lookup_enabled' ) ) {
 			return 0;
 		}

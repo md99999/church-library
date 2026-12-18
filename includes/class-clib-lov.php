@@ -238,6 +238,10 @@ class CLIB_LOV {
 	}
 
 	public static function update( $id, array $data ) {
+		$allowed = CLIB_Perms::require_caps( 'clib_manage_lists' ); // Enforced here, not only by the caller or the page that shows the button.
+		if ( is_wp_error( $allowed ) ) {
+			return $allowed;
+		}
 		global $wpdb;
 		self::$cache = array();
 		$before      = self::get( $id );
@@ -312,6 +316,10 @@ class CLIB_LOV {
 	}
 
 	public static function delete( $id ) {
+		$allowed = CLIB_Perms::require_caps( 'clib_manage_lists' ); // Enforced here, not only by the caller or the page that shows the button.
+		if ( is_wp_error( $allowed ) ) {
+			return $allowed;
+		}
 		global $wpdb;
 		self::$cache = array();
 		return (bool) $wpdb->delete( CLIB_DB::table( 'lov' ), array( 'id' => (int) $id ), array( '%d' ) );

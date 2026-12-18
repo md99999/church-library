@@ -118,8 +118,15 @@ if ( is_array( $clib_result ) ) {
 			<th scope="row"><?php esc_html_e( 'Options', 'church-library' ); ?></th>
 			<td>
 				<label><input type="checkbox" name="skip_dupes" value="1" checked> <?php esc_html_e( 'Skip rows whose barcode (or title + author) already exists', 'church-library' ); ?></label><br>
+				<?php // Display only: CLIB_Import::allowed() enforces these permissions on the server. ?>
+				<?php if ( current_user_can( 'clib_manage_lists' ) ) : ?>
 				<label><input type="checkbox" name="add_classes" value="1" checked> <?php esc_html_e( 'Add unknown classifications to the Classifications list', 'church-library' ); ?></label><br>
+				<?php endif; ?>
+				<?php if ( current_user_can( 'clib_manage_items' ) ) : ?>
 				<label><input type="checkbox" name="update_existing" value="1"> <?php esc_html_e( 'Update items whose Item ID already exists (for files exported above). Columns left out of the file keep their current values.', 'church-library' ); ?></label><br>
+				<?php else : ?>
+				<p class="description"><?php esc_html_e( 'Your account can preview an import but not save it: saving needs the "Add & edit items" permission.', 'church-library' ); ?></p>
+				<?php endif; ?>
 				<label><input type="checkbox" name="dry_run" value="1"> <?php esc_html_e( 'Preview only (validate without saving)', 'church-library' ); ?></label>
 			</td>
 		</tr>
