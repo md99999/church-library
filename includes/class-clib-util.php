@@ -248,30 +248,85 @@ class CLIB_Util {
 		return substr( $value, 0, $max );
 	}
 
-	/** Characters that make a spreadsheet treat a cell as a formula (OWASP CSV injection list). */
-	const CSV_TRIGGERS = array( '=', '+', '-', '@', "\t", "\r", "\n" );
+	/**
+	 * CSV formula injection. A CSV file has no cell types, so a spreadsheet
+	 * decides for itself which cells are formulas. These byte patterns describe
+	 * what it may treat as one (OWASP CSV injection list). They work on bytes,
+	 * not with the /u flag, so broken UTF-8 cannot make a check fail.
+	 *
+	 * CSV_TRIGGER: = + - @ and their full-width forms (U+FF1D, FF0B, FF0D, FF20),
+	 * which some East Asian versions of Excel convert to the plain characters.
+	 */
+	const CSV_TRIGGER = '(?:[=+\-@]|\xEF\xBC[\x9D\x8B\x8D\xA0])';
 
 	/**
-	 * Does a cell start a formula? Checks the first character and, because some
-	 * spreadsheet imports trim leading spaces, the first character after any
-	 * leading spaces too (" =HYPERLINK(...)").
+	 * Characters that can hide a trigger from view or from a first-character
+	 * check: control characters, spaces (also no-break and wide ones), zero-width
+	 * and direction marks, soft hyphen, BOM. Line breaks are handled separately.
 	 */
+	const CSV_HIDDEN = '(?:[\x00-\x09\x0B\x0C\x0E-\x20\x7F]|\xC2[\x80-\xA0\xAD]|\xE2\x80[\x80-\x8F\xA8-\xAF]|\xE2\x81[\x9F-\xAF]|\xE3\x80\x80|\xEF\xBB\xBF)';
+
+	/** Start of a cell that a spreadsheet could run: a trigger, a tab or a line break, after anything hidden. */
+	const CSV_START = '(?:' . self::CSV_HIDDEN . '*+(?:' . self::CSV_TRIGGER . '|[\r\n])|\x20*+\t)';
+
+	/** Does a cell start a formula, looking past leading spaces and invisible characters? */
 	public static function csv_is_formula( $value ) {
-		$value = (string) $value;
-		if ( '' === $value ) {
-			return false;
-		}
-		if ( in_array( $value[0], self::CSV_TRIGGERS, true ) ) {
-			return true;
-		}
-		$trimmed = ltrim( $value, ' ' );
-		return '' !== $trimmed && $trimmed !== $value && in_array( $trimmed[0], self::CSV_TRIGGERS, true );
+		return 0 !== preg_match( '/^' . self::CSV_START . '/', (string) $value ); // An engine error (false) counts as a formula.
 	}
 
-	/** Neutralise spreadsheet formula injection for CSV export. */
+	/**
+	 * Neutralise spreadsheet formula injection for one exported cell. An
+	 * apostrophe goes in front of
+	 * - a cell that starts a formula, so the spreadsheet shows it as text;
+	 * - a trigger that follows a semicolon or line break inside the cell. Where
+	 *   Windows uses ";" as the list separator, Excel splits a comma CSV there,
+	 *   and what follows would become a cell of its own.
+	 * A cell that already has apostrophes in those places gets one more, so
+	 * csv_unsafe() always restores the exact original.
+	 */
 	public static function csv_safe( $value ) {
 		$value = (string) $value;
-		return self::csv_is_formula( $value ) ? "'" . $value : $value;
+		$safe  = preg_replace( '/([;\r\n](?:' . self::CSV_HIDDEN . '|")*+)(?=\'*+' . self::CSV_TRIGGER . ')/', '$1\'', $value );
+		if ( null === $safe ) {
+			$safe = str_replace( array( ';', "\r", "\n" ), ' ', $value ); // Fail safe: nothing left to split on.
+		}
+		return 0 !== preg_match( '/^\'*+' . self::CSV_START . '/', $safe ) ? "'" . $safe : $safe;
+	}
+
+	/** Undo csv_safe() on import. The result is only ever stored as text and escaped on output. */
+	public static function csv_unsafe( $value ) {
+		$value = (string) $value;
+		if ( 1 === preg_match( '/^\'++' . self::CSV_START . '/', $value ) ) {
+			$value = substr( $value, 1 );
+		}
+		$plain = preg_replace( '/([;\r\n](?:' . self::CSV_HIDDEN . '|")*+)\'(?=\'*+' . self::CSV_TRIGGER . ')/', '$1', $value );
+		return null === $plain ? $value : $plain;
+	}
+
+	/**
+	 * Is this cell from someone else's CSV worth a warning? Narrower than
+	 * csv_is_formula(), so ordinary cells such as "-5", "+1 555 0100" or
+	 * "- a note" stay quiet: = or @ always counts, + and - only together with a
+	 * character that a function call or a program launch needs.
+	 */
+	public static function csv_is_suspicious( $value ) {
+		$lead = '/(?:^|[;\r\n])' . self::CSV_HIDDEN . '*+';
+		return 0 !== preg_match( $lead . '(?:[=@]|\xEF\xBC[\x9D\xA0]|(?:[+\-]|\xEF\xBC[\x8B\x8D])[^\r\n]*?[(|!])/', (string) $value );
+	}
+
+	/**
+	 * Write one row of a CSV download. Every CSV the plugin sends goes through
+	 * here, so no column can skip csv_safe().
+	 *
+	 * The escape argument is empty on purpose. With PHP's default backslash, a
+	 * stored \" is written without doubling the quote; Excel then ends the cell
+	 * there and reads the rest, for example ,=1+1, as new live cells.
+	 *
+	 * @param resource $out   Open stream.
+	 * @param array    $cells Cell values.
+	 */
+	public static function csv_row( $out, array $cells ) {
+		fputcsv( $out, array_map( array( __CLASS__, 'csv_safe' ), array_values( $cells ) ), ',', '"', '' );
 	}
 
 	/**

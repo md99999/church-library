@@ -20,6 +20,9 @@ class CLIB_Import {
 	const MAX_BYTES = 5242880;
 	const MAX_ROWS  = 5000;
 
+	/** Suspicious cells listed by name after an import; the rest are only counted. */
+	const MAX_FORMULA_NOTES = 20;
+
 	/** Header aliases (lower-case, punctuation stripped) => field. */
 	public static function header_map() {
 		return array(
@@ -75,14 +78,34 @@ class CLIB_Import {
 	}
 
 	/**
-	 * Undo the export's formula neutralisation: "'=..." becomes "=...". The value is
-	 * still only ever stored as text and escaped on output.
+	 * Note cells that look like live formulas, in every column of the file and
+	 * not only the ones being imported: a hidden or ignored column runs just the
+	 * same when somebody opens the file in Excel. Nothing is blocked, because the
+	 * plugin stores cells as plain text and neutralises them again on export.
+	 *
+	 * @param array $summary Import summary, updated in place.
+	 * @param array $row     Raw cells.
+	 * @param array $header  Column headings by index.
+	 * @param int   $line    Row number in the file.
 	 */
-	private static function unneutralise( $s ) {
-		if ( strlen( $s ) > 1 && "'" === $s[0] && CLIB_Util::csv_is_formula( substr( $s, 1 ) ) ) {
-			return substr( $s, 1 );
+	private static function note_formulas( array &$summary, array $row, array $header, $line ) {
+		foreach ( $row as $idx => $cell ) {
+			$cell = self::to_utf8( $cell );
+			if ( ! CLIB_Util::csv_is_suspicious( $cell ) ) {
+				continue;
+			}
+			++$summary['formulas'];
+			if ( count( $summary['formula_cells'] ) >= self::MAX_FORMULA_NOTES ) {
+				continue;
+			}
+			$name = isset( $header[ $idx ] ) ? CLIB_Util::cap( sanitize_text_field( self::to_utf8( $header[ $idx ] ) ), 60 ) : '';
+			if ( '' === $name ) {
+				/* translators: %d: column number */
+				$name = sprintf( __( 'column %d (no heading)', 'church-library' ), $idx + 1 );
+			}
+			/* translators: 1: line number, 2: column heading, 3: start of the cell */
+			$summary['formula_cells'][] = sprintf( __( 'Line %1$d, %2$s: %3$s', 'church-library' ), $line, $name, CLIB_Util::cap( sanitize_text_field( $cell ), 80 ) );
 		}
-		return $s;
 	}
 
 	/** Per-row error for a value that is not in the List of Values. */
@@ -215,7 +238,8 @@ class CLIB_Import {
 			return new WP_Error( 'clib_import', __( 'Could not read the file.', 'church-library' ) );
 		}
 
-		$header = fgetcsv( $fh, 0, ',', '"', '\\' );
+		// No escape character (last argument): Excel writes a backslash as plain text.
+		$header = fgetcsv( $fh, 0, ',', '"', '' );
 		if ( ! is_array( $header ) ) {
 			fclose( $fh ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
 			return new WP_Error( 'clib_import', __( 'The file is empty.', 'church-library' ) );
@@ -243,11 +267,14 @@ class CLIB_Import {
 			'errors'   => array(),
 			'dry_run'  => ! empty( $defaults['dry_run'] ),
 			'columns'  => array_values( $cols ),
+			'formulas' => 0,
+			'formula_cells' => array(),
 		);
+		self::note_formulas( $summary, $header, array(), 1 );
 
 		$line                = 1;
 		CLIB_Items::$quiet   = true;
-		while ( ( $row = fgetcsv( $fh, 0, ',', '"', '\\' ) ) !== false ) { // phpcs:ignore WordPress.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition
+		while ( ( $row = fgetcsv( $fh, 0, ',', '"', '' ) ) !== false ) { // phpcs:ignore WordPress.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition
 			++$line;
 			if ( $summary['rows'] >= self::MAX_ROWS ) {
 				/* translators: %d: max rows */
@@ -258,10 +285,11 @@ class CLIB_Import {
 				continue;
 			}
 			++$summary['rows'];
+			self::note_formulas( $summary, $row, $header, $line );
 
 			$raw = array();
 			foreach ( $cols as $idx => $fieldname ) {
-				$raw[ $fieldname ] = isset( $row[ $idx ] ) ? self::unneutralise( self::to_utf8( $row[ $idx ] ) ) : '';
+				$raw[ $fieldname ] = isset( $row[ $idx ] ) ? CLIB_Util::csv_unsafe( self::to_utf8( $row[ $idx ] ) ) : '';
 			}
 			$result = self::import_row( $raw, $defaults );
 			if ( is_wp_error( $result ) ) {
@@ -282,7 +310,7 @@ class CLIB_Import {
 		CLIB_Items::$quiet = false;
 
 		if ( ! $summary['dry_run'] ) {
-			CLIB_Audit::log( 'import', 'item', 0, sprintf( '%s: %d imported, %d updated, %d skipped', sanitize_file_name( $name ), $summary['imported'], $summary['updated'], $summary['skipped'] ) );
+			CLIB_Audit::log( 'import', 'item', 0, sprintf( '%s: %d imported, %d updated, %d skipped, %d formula-like cells', sanitize_file_name( $name ), $summary['imported'], $summary['updated'], $summary['skipped'], $summary['formulas'] ) );
 		}
 		return $summary;
 	}

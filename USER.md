@@ -227,6 +227,8 @@ The **Validate ID prefixes** button in Settings checks for missing, malformed or
 5. Tick **Preview only** the first time. The import checks every row and tells you how many would be added, updated or skipped, without saving anything.
 6. Fix any rows it lists as problems, then import again without *Preview only*.
 
+If the import warns that **cells look like spreadsheet formulas**, it lists where they are. The library stores them as plain text, so they can't run here, but the original file could still run them in Excel. If you didn't expect formulas, don't open that file in Excel, and ask whoever sent it.
+
 Common column headings are recognised automatically, including `Title`, `Author's Name`, `Publisher`, `Barcode`, `Cat #` or `Call #`, `ISBN`, `Classification`, `Cost`, `Media Type`, `Church`, `Building`, `Room`, `Location ID`, `Copies` and `Condition`. Values for lists (media type, church, building and so on) must match the List of Values (capital letters don't matter). Tick **Add unknown classifications** to create missing classifications as you go.
 
 ### Exporting and bulk-updating with a spreadsheet
@@ -236,7 +238,7 @@ Common column headings are recognised automatically, including `Title`, `Author'
 1. Download the CSV and edit it in Excel. Don't change the **Item ID** column.
 2. Save it as CSV UTF-8 and import it with **Update items whose Item ID already exists** ticked. Columns you removed from the file keep their current values.
 
-Exported cells that look like spreadsheet formulas get a leading `'` so they can't run when the file is opened. The import removes it again.
+Exported cells that look like spreadsheet formulas get a leading `'` so they can't run when the file is opened. You may also see a `'` before a `-`, `+`, `=` or `@` that follows a semicolon or starts a new line inside a cell. Leave these marks in place; the import removes them again.
 
 ### Moving items between rooms, or changing their media type, in bulk
 

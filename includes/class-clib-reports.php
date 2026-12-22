@@ -639,18 +639,18 @@ class CLIB_Reports {
 		foreach ( $sections as $n => $s ) {
 			if ( count( $sections ) > 1 ) {
 				if ( $n > 0 ) {
-					fputcsv( $out, array(), ',', '"', '\\' );
+					CLIB_Util::csv_row( $out, array() );
 				}
-				fputcsv( $out, array( CLIB_Util::csv_safe( $s['title'] ) ), ',', '"', '\\' );
+				CLIB_Util::csv_row( $out, array( $s['title'] ) );
 			}
 			$cols = array_diff_key( $s['columns'], array_flip( isset( $s['csv_skip'] ) ? $s['csv_skip'] : array() ) );
-			fputcsv( $out, array_map( array( 'CLIB_Util', 'csv_safe' ), array_values( $cols ) ), ',', '"', '\\' );
+			CLIB_Util::csv_row( $out, $cols );
 			foreach ( $s['rows'] as $row ) {
 				$line = array();
 				foreach ( array_keys( $cols ) as $col ) {
-					$line[] = CLIB_Util::csv_safe( isset( $row[ $col ] ) ? $row[ $col ] : '' );
+					$line[] = isset( $row[ $col ] ) ? $row[ $col ] : '';
 				}
-				fputcsv( $out, $line, ',', '"', '\\' );
+				CLIB_Util::csv_row( $out, $line );
 			}
 		}
 		fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
