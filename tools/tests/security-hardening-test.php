@@ -60,8 +60,6 @@ $formulas = array(
 	'-2+3',
 	'@SUM(A1)',
 	"\t=1",
-	"\r=1",
-	"\n=1",
 	' =cmd|"/c calc"!A1',
 	'   +1',
 	'  @x',
@@ -69,6 +67,11 @@ $formulas = array(
 foreach ( $formulas as $i => $f ) {
 	clib_check( CLIB_Util::csv_is_formula( $f ), "formula #$i detected" );
 	clib_check( "'" . $f === CLIB_Util::csv_safe( $f ), "formula #$i neutralised with a leading quote" );
+}
+// After a line break the formula itself is marked too: Excel can start a new row there.
+foreach ( array( "\r", "\n" ) as $br ) {
+	clib_check( CLIB_Util::csv_is_formula( $br . '=1' ), 'leading line break detected' );
+	clib_check( "'" . $br . "'=1" === CLIB_Util::csv_safe( $br . '=1' ), 'leading line break neutralised on both lines' );
 }
 $plain = array( '', 'The Hymnal', '12.50', 'Smith, John', '   ', ' plain text', "Don't panic", 'a=b' );
 foreach ( $plain as $i => $p ) {

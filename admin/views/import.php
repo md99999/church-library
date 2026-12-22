@@ -88,6 +88,22 @@ if ( is_array( $clib_result ) ) {
 			</ul>
 		<?php endif; ?>
 	</div>
+	<?php if ( ! empty( $clib_result['formulas'] ) ) : ?>
+	<div class="notice notice-warning">
+		<p><strong>
+			<?php
+			/* translators: %d: number of cells */
+			echo esc_html( sprintf( _n( '%d cell in this file looks like a spreadsheet formula.', '%d cells in this file look like spreadsheet formulas.', (int) $clib_result['formulas'], 'church-library' ), (int) $clib_result['formulas'] ) );
+			?>
+		</strong></p>
+		<p><?php esc_html_e( 'The library keeps them as plain text, and its own exports cannot run them. The original file still can: if you did not expect formulas, do not open it in Excel, and check these cells.', 'church-library' ); ?></p>
+		<ul class="ul-disc">
+			<?php foreach ( $clib_result['formula_cells'] as $clib_f ) : ?>
+				<li><code><?php echo esc_html( $clib_f ); ?></code></li>
+			<?php endforeach; ?>
+		</ul>
+	</div>
+	<?php endif; ?>
 <?php endif; ?>
 
 <p><?php esc_html_e( 'Import items from a CSV file. In Excel, open your sheet and use File > Save As > "CSV UTF-8". The first row must be column headings.', 'church-library' ); ?></p>

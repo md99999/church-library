@@ -98,7 +98,7 @@ class CLIB_Export {
 		header( 'X-Content-Type-Options: nosniff' );
 		$out = fopen( 'php://output', 'w' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
 		fwrite( $out, "\xEF\xBB\xBF" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
-		fputcsv( $out, self::music_template_columns(), ',', '"', '\\' );
+		CLIB_Util::csv_row( $out, self::music_template_columns() );
 		fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
 		exit;
 	}
@@ -117,16 +117,16 @@ class CLIB_Export {
 		header( 'X-Content-Type-Options: nosniff' );
 		$out = fopen( 'php://output', 'w' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
 		fwrite( $out, "\xEF\xBB\xBF" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- UTF-8 BOM so Excel reads accents.
-		fputcsv( $out, array_keys( $col ), ',', '"', '\\' );
+		CLIB_Util::csv_row( $out, array_keys( $col ) );
 		foreach ( array_chunk( $ids, 500 ) as $chunk ) {
 			$sql   = "SELECT * FROM $t WHERE id IN (" . CLIB_Util::in_placeholders( $chunk ) . ') ORDER BY item_code';
 			$items = $wpdb->get_results( $wpdb->prepare( $sql, $chunk ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 			foreach ( $items as $item ) {
 				$line = array();
 				foreach ( $col as $fn ) {
-					$line[] = CLIB_Util::csv_safe( (string) call_user_func( $fn, $item ) );
+					$line[] = call_user_func( $fn, $item );
 				}
-				fputcsv( $out, $line, ',', '"', '\\' );
+				CLIB_Util::csv_row( $out, $line );
 			}
 		}
 		fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
