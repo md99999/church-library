@@ -187,9 +187,16 @@ class CLIB_Perms {
 	 * Apply a submitted matrix. Only known roles and known caps are honoured;
 	 * administrator is never changed.
 	 *
+	 * Only administrators (manage_options) may change it.
+	 *
 	 * @param array $raw role => [cap => '1'].
+	 * @return true|WP_Error
 	 */
 	public static function save_matrix( $raw ) {
+		$ok = self::require_caps( 'manage_options' );
+		if ( is_wp_error( $ok ) ) {
+			return $ok;
+		}
 		$raw  = is_array( $raw ) ? $raw : array();
 		$caps = array_keys( self::caps() );
 		foreach ( wp_roles()->role_objects as $name => $role ) {
@@ -207,6 +214,7 @@ class CLIB_Perms {
 		}
 		self::ensure_admin_caps();
 		self::harden_librarian_role();
+		return true;
 	}
 
 	public static function remove_all() {
@@ -217,6 +225,51 @@ class CLIB_Perms {
 			}
 		}
 		delete_option( 'clib_caps_installed' );
+	}
+
+	/**
+	 * Capability gate for the code that performs a restricted action.
+	 *
+	 * Request handlers (admin-post, front-end POST, AJAX) already verify a
+	 * nonce and the capability before they call into the library classes.
+	 * That nonce only defends against cross-site request forgery; it is not
+	 * authorization. The functions that actually change data, send exports or
+	 * fetch remote content also call this, so the permission travels with the
+	 * action itself: a new caller, a hook or a future code path that forgets
+	 * its own check still cannot act for a user who lacks the capability.
+	 * Hiding a button in the page is never relied on.
+	 *
+	 * Fails closed: a guest, an empty list or any capability that is not a
+	 * non-empty string is refused.
+	 *
+	 * @param string|string[] $caps Every listed capability is required.
+	 * @return true|WP_Error
+	 */
+	public static function require_caps( $caps ) {
+		$caps    = is_array( $caps ) ? $caps : array( $caps );
+		$refused = new WP_Error( 'clib_forbidden', __( 'You do not have permission to do that.', 'church-library' ), array( 'status' => 403 ) );
+		if ( ! $caps || ! is_user_logged_in() ) {
+			return $refused;
+		}
+		foreach ( $caps as $cap ) {
+			if ( ! is_string( $cap ) || '' === $cap || ! current_user_can( $cap ) ) {
+				return $refused;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * require_caps() for code paths that stream a response and exit (CSV
+	 * downloads): stop with a 403 instead of returning an error.
+	 *
+	 * @param string|string[] $caps Every listed capability is required.
+	 */
+	public static function require_caps_or_die( $caps ) {
+		$ok = self::require_caps( $caps );
+		if ( is_wp_error( $ok ) ) {
+			wp_die( esc_html( $ok->get_error_message() ), 403 );
+		}
 	}
 
 	/** Can the current visitor view the catalog (front end)? */

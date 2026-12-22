@@ -138,6 +138,31 @@ class CLIB_Import {
 	}
 
 	/**
+	 * Capability check for an import, enforced here rather than only on the
+	 * Import page. An import writes catalog records, so besides "Import /
+	 * export CSV" it needs the capability for each kind of change it makes:
+	 * - saving rows (new or updated items) needs "Add & edit items";
+	 * - "Add unknown classifications" needs "Manage lists of values".
+	 * A preview (dry run) saves nothing and needs only "Import / export CSV".
+	 *
+	 * @param array $defaults Import options (dry_run, add_classes, update_existing).
+	 * @return true|WP_Error
+	 */
+	public static function allowed( array $defaults ) {
+		$allowed = CLIB_Perms::require_caps( 'clib_import' );
+		if ( is_wp_error( $allowed ) || ! empty( $defaults['dry_run'] ) ) {
+			return $allowed;
+		}
+		if ( is_wp_error( CLIB_Perms::require_caps( 'clib_manage_items' ) ) ) {
+			return new WP_Error( 'clib_forbidden', __( 'Nothing was imported: saving imported rows needs the "Add & edit items" permission. You can still run a preview.', 'church-library' ), array( 'status' => 403 ) );
+		}
+		if ( ! empty( $defaults['add_classes'] ) && is_wp_error( CLIB_Perms::require_caps( 'clib_manage_lists' ) ) ) {
+			return new WP_Error( 'clib_forbidden', __( 'Nothing was imported: adding classifications needs the "Manage lists of values" permission. Untick "Add unknown classifications" and import again.', 'church-library' ), array( 'status' => 403 ) );
+		}
+		return true;
+	}
+
+	/**
 	 * Run an import from the uploaded file field.
 	 *
 	 * @param string $field    $_FILES key.
@@ -145,6 +170,10 @@ class CLIB_Import {
 	 * @return array|WP_Error  Summary.
 	 */
 	public static function run( $field, array $defaults ) {
+		$allowed = self::allowed( $defaults );
+		if ( is_wp_error( $allowed ) ) {
+			return $allowed;
+		}
 		if ( empty( $_FILES[ $field ] ) || ! is_array( $_FILES[ $field ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified by caller.
 			return new WP_Error( 'clib_import', __( 'Choose a CSV file.', 'church-library' ) );
 		}
@@ -177,6 +206,10 @@ class CLIB_Import {
 	 * The temp file is read in place; it is never moved into a web-accessible folder.
 	 */
 	public static function run_file( $path, $name, array $defaults ) {
+		$allowed = self::allowed( $defaults ); // Checked again: run_file() is public.
+		if ( is_wp_error( $allowed ) ) {
+			return $allowed;
+		}
 		$fh = fopen( $path, 'r' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
 		if ( ! $fh ) {
 			return new WP_Error( 'clib_import', __( 'Could not read the file.', 'church-library' ) );

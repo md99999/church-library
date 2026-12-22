@@ -212,7 +212,18 @@ class CLIB_Settings {
 		update_option( self::OPTION, $all, false );
 	}
 
+	/**
+	 * Save the settings page. Only administrators (manage_options).
+	 *
+	 * @param array $values Already sanitized by sanitize().
+	 * @return true|WP_Error
+	 */
 	public static function save( array $values ) {
+		$allowed = CLIB_Perms::require_caps( 'manage_options' ); // Enforced here, not only by the settings page.
+		if ( is_wp_error( $allowed ) ) {
+			return $allowed;
+		}
 		update_option( self::OPTION, $values, false );
+		return true;
 	}
 }

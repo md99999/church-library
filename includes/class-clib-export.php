@@ -91,6 +91,7 @@ class CLIB_Export {
 
 	/** Stream a header-only CSV template for music items. */
 	public static function send_music_template() {
+		CLIB_Perms::require_caps_or_die( 'clib_import' ); // Enforced here, not only by the caller.
 		nocache_headers();
 		header( 'Content-Type: text/csv; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename="library-music-template.csv"' );
@@ -104,6 +105,7 @@ class CLIB_Export {
 
 	/** Stream the CSV and exit. Every cell is formula-neutralised. */
 	public static function send( array $filters ) {
+		CLIB_Perms::require_caps_or_die( 'clib_import' ); // Enforced here, not only by the caller.
 		global $wpdb;
 		$ids = self::ids( $filters );
 		$t   = CLIB_DB::table( 'items' );

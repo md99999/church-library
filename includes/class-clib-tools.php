@@ -186,6 +186,10 @@ class CLIB_Tools {
 	 * @return array|WP_Error [ 'fixed' => [ [old, new], ... ], 'skipped' => int ]
 	 */
 	public static function fix_ids( array $ids ) {
+		$allowed = CLIB_Perms::require_caps( array( 'clib_delete_items', 'clib_manage_items' ) ); // Enforced here, not only by the caller or the page that shows the button.
+		if ( is_wp_error( $allowed ) ) {
+			return $allowed;
+		}
 		global $wpdb;
 		$ids = array_slice( array_values( array_unique( array_filter( array_map( 'intval', $ids ) ) ) ), 0, self::MAX_FIX );
 		if ( ! $ids ) {
@@ -372,6 +376,10 @@ class CLIB_Tools {
 	 * @return array|WP_Error [ 'item_code' => string, 'copies' => int, 'merged' => string[] ]
 	 */
 	public static function merge( $keep_id, array $ids ) {
+		$allowed = CLIB_Perms::require_caps( array( 'clib_delete_items', 'clib_manage_items' ) ); // Enforced here, not only by the caller or the page that shows the button.
+		if ( is_wp_error( $allowed ) ) {
+			return $allowed;
+		}
 		global $wpdb;
 		$keep_id = (int) $keep_id;
 		$ids     = array_values( array_diff( array_unique( array_filter( array_map( 'intval', $ids ) ) ), array( $keep_id ) ) );
